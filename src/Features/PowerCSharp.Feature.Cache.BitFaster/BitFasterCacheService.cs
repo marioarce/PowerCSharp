@@ -10,13 +10,15 @@ namespace PowerCSharp.Feature.Cache.BitFaster;
 /// <summary>
 /// <see cref="ICacheService"/> backed by BitFaster's <see cref="ConcurrentLru{TKey,TValue}"/>.
 /// The BitFaster dependency is isolated to this package.
+/// Entries set with a time-to-live expire that long after they were written. Expiry is checked when an
+/// entry is read, so an expired entry can occupy capacity until it is next read or evicted.
 /// </summary>
 public sealed class BitFasterCacheService : ICacheService
 {
     private const string ProviderName = "BitFaster";
     private const string CacheType = "Memory";
     
-    private readonly ConcurrentLru<string, object?> _cache;
+    private readonly ConcurrentLru<string, CacheItem> _cache;
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _keyLocks = new();
     private readonly ConcurrentDictionary<string, InMemoryCacheEntryMetadata> _metadata = new();
 
@@ -24,7 +26,7 @@ public sealed class BitFasterCacheService : ICacheService
     public BitFasterCacheService(IOptions<BitFasterCacheOptions> options, ILogger<BitFasterCacheService> logger)
     {
         var capacity = Math.Max(1, options.Value.Capacity);
-        _cache = new ConcurrentLru<string, object?>(capacity);
+        _cache = new ConcurrentLru<string, CacheItem>(capacity);
 
         logger.LogInformation(
             "BitFaster in-memory cache initialized (capacity={Capacity}). This constructor running does not " +
@@ -40,16 +42,7 @@ public sealed class BitFasterCacheService : ICacheService
         
         try
         {
-            if (_cache.TryGet(key, out var stored) && stored is T typed)
-            {
-                UpdateMetadataForHit(key);
-                value = typed;
-                return true;
-            }
-
-            UpdateMetadataForMiss(key);
-            value = default!;
-            return false;
+            return Lookup(key, out value) == LookupStatus.Hit;
         }
         finally
         {
@@ -89,12 +82,18 @@ public sealed class BitFasterCacheService : ICacheService
         
         try
         {
-            if (TryGet<T>(key, out var value, ct))
+            var status = Lookup<T>(key, out var value);
+            if (status == LookupStatus.Hit)
             {
                 var metadata = GetMetadata(key, ct);
                 return CacheResult<T>.Success(value, metadata, ProviderName, CacheType, stopwatch.Elapsed);
             }
-            
+
+            if (status == LookupStatus.Expired && GetMetadata(key, ct) is { } expiredMetadata)
+            {
+                return CacheResult<T>.Expired(expiredMetadata, ProviderName, CacheType, stopwatch.Elapsed);
+            }
+
             return CacheResult<T>.NotFound(key, ProviderName, CacheType, stopwatch.Elapsed);
         }
         finally
@@ -112,16 +111,17 @@ public sealed class BitFasterCacheService : ICacheService
     /// <inheritdoc />
     public void Set<T>(string key, T value, TimeSpan? ttl = null, CancellationToken ct = default)
     {
-        // ConcurrentLru evicts by recency/capacity; per-entry TTL is not modeled by this backend.
-        _cache.AddOrUpdate(key, value);
-        
-        // Create or update metadata
+        // ConcurrentLru evicts by recency/capacity only, so the expiry is stored with the value.
         var now = DateTime.UtcNow;
+        DateTime? expiresAtUtc = ttl.HasValue ? now.Add(ttl.Value) : null;
+        _cache.AddOrUpdate(key, new CacheItem(value, expiresAtUtc));
+
+        // Create or update metadata
         var metadata = new InMemoryCacheEntryMetadata(
             key: key,
             createdAtUtc: now,
             lastAccessedUtc: now,
-            expiresAtUtc: ttl.HasValue ? now.Add(ttl.Value) : null,
+            expiresAtUtc: expiresAtUtc,
             sizeBytes: null, // Not tracked for in-memory cache
             isFresh: true,
             accessCount: 1,
@@ -166,7 +166,8 @@ public sealed class BitFasterCacheService : ICacheService
     /// <inheritdoc />
     public IReadOnlyCollection<string> GetKeys(CancellationToken ct = default)
     {
-        return _cache.Keys.ToArray();
+        var now = DateTime.UtcNow;
+        return _cache.Where(entry => !entry.Value.IsExpired(now)).Select(entry => entry.Key).ToArray();
     }
 
     /// <inheritdoc />
@@ -243,6 +244,31 @@ public sealed class BitFasterCacheService : ICacheService
         }
     }
 
+    private LookupStatus Lookup<T>(string key, out T value)
+    {
+        var status = LookupStatus.NotFound;
+
+        if (_cache.TryGet(key, out var item))
+        {
+            if (item.IsExpired(DateTime.UtcNow))
+            {
+                // Remove only this item: another thread may already have stored a new value for the key.
+                _cache.TryRemove(new KeyValuePair<string, CacheItem>(key, item));
+                status = LookupStatus.Expired;
+            }
+            else if (item.Value is T typed)
+            {
+                UpdateMetadataForHit(key);
+                value = typed;
+                return LookupStatus.Hit;
+            }
+        }
+
+        UpdateMetadataForMiss(key);
+        value = default!;
+        return status;
+    }
+
     private void UpdateMetadataForHit(string key)
     {
         if (_metadata.TryGetValue(key, out var metadata))
@@ -289,5 +315,28 @@ public sealed class BitFasterCacheService : ICacheService
                 missCount: 1);
             _metadata.TryAdd(key, metadata);
         }
+    }
+
+    private enum LookupStatus
+    {
+        NotFound,
+        Expired,
+        Hit
+    }
+
+    /// <summary>A cached value with its expiry. Compared by reference, so each write is distinct.</summary>
+    private sealed class CacheItem
+    {
+        private readonly DateTime? _expiresAtUtc;
+
+        public CacheItem(object? value, DateTime? expiresAtUtc)
+        {
+            Value = value;
+            _expiresAtUtc = expiresAtUtc;
+        }
+
+        public object? Value { get; }
+
+        public bool IsExpired(DateTime utcNow) => _expiresAtUtc.HasValue && utcNow >= _expiresAtUtc.Value;
     }
 }

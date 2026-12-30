@@ -24,6 +24,12 @@ builder.Services
 }
 ```
 
+## Expiry
+
+Pass a `ttl` to `Set`, `SetAsync`, `GetOrCreate` or `GetOrCreateAsync` to make an entry expire that long
+after it was written. An expired entry is never returned: reads miss, `GetWithResult` reports `IsExpired`,
+and `GetOrCreate` calls the factory again. Without a `ttl`, an entry stays until it is evicted.
+
 ## Isolation
 
 - Don't reference this package → `BitFaster.Caching` is absent from the dependency tree (Layer 1).
