@@ -257,6 +257,10 @@ This is the first stable production release of PowerCSharp, marking the transiti
 
 ## [Cache Unreleased]
 
+### Changed
+
+- **Lower library versions on `netstandard2.0`** — `PowerCSharp.Feature.Cache.Abstractions` and `PowerCSharp.Feature.Cache.BitFaster` now reference `Microsoft.Extensions.*` 3.1.14 instead of 8.0.0 on `netstandard2.0`. .NET Framework 4.8 applications on Sitecore 10.2 can use both packages without raising any library that Sitecore ships. `net8.0` stays on 8.0.0.
+
 ### Fixed
 
 - **BitFaster cache expiry** — `BitFasterCacheService` now honors the `ttl` passed to `Set`, `SetAsync`, `GetOrCreate`, and `GetOrCreateAsync`. It was only recorded in the entry's metadata, so expired entries were still returned until they were evicted. Expired entries are now treated as misses, `GetWithResult` reports them as expired, and `GetKeys` leaves them out. A zero or negative `ttl` expires the entry immediately. **Behavior change:** applications that pass a `ttl` will reload entries once it elapses.
