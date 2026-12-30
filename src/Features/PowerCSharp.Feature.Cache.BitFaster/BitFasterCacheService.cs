@@ -72,9 +72,9 @@ public sealed class BitFasterCacheService : ICacheService
     }
 
     /// <inheritdoc />
-    public async Task<T?> GetAsync<T>(string key, CancellationToken ct = default)
+    public Task<T?> GetAsync<T>(string key, CancellationToken ct = default)
     {
-        return await Task.Run(() => Get<T>(key, ct), ct).ConfigureAwait(false);
+        return RunInline(() => Get<T>(key, ct), ct);
     }
 
     /// <inheritdoc />
@@ -104,9 +104,9 @@ public sealed class BitFasterCacheService : ICacheService
     }
 
     /// <inheritdoc />
-    public async Task<CacheResult<T>> GetWithResultAsync<T>(string key, CancellationToken ct = default)
+    public Task<CacheResult<T>> GetWithResultAsync<T>(string key, CancellationToken ct = default)
     {
-        return await Task.Run(() => GetWithResult<T>(key, ct), ct).ConfigureAwait(false);
+        return RunInline(() => GetWithResult<T>(key, ct), ct);
     }
 
     /// <inheritdoc />
@@ -131,9 +131,9 @@ public sealed class BitFasterCacheService : ICacheService
     }
 
     /// <inheritdoc />
-    public async Task SetAsync<T>(string key, T value, TimeSpan? ttl = null, CancellationToken ct = default)
+    public Task SetAsync<T>(string key, T value, TimeSpan? ttl = null, CancellationToken ct = default)
     {
-        await Task.Run(() => Set(key, value, ttl, ct), ct).ConfigureAwait(false);
+        return RunInline(() => Set(key, value, ttl, ct), ct);
     }
 
     /// <inheritdoc />
@@ -144,9 +144,9 @@ public sealed class BitFasterCacheService : ICacheService
     }
 
     /// <inheritdoc />
-    public async Task RemoveAsync(string key, CancellationToken ct = default)
+    public Task RemoveAsync(string key, CancellationToken ct = default)
     {
-        await Task.Run(() => Remove(key, ct), ct).ConfigureAwait(false);
+        return RunInline(() => Remove(key, ct), ct);
     }
 
     /// <inheritdoc />
@@ -157,9 +157,9 @@ public sealed class BitFasterCacheService : ICacheService
     }
 
     /// <inheritdoc />
-    public async Task ClearAsync(CancellationToken ct = default)
+    public Task ClearAsync(CancellationToken ct = default)
     {
-        await Task.Run(() => Clear(ct), ct).ConfigureAwait(false);
+        return RunInline(() => Clear(ct), ct);
     }
 
     /// <inheritdoc />
@@ -170,9 +170,9 @@ public sealed class BitFasterCacheService : ICacheService
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyCollection<string>> GetKeysAsync(CancellationToken ct = default)
+    public Task<IReadOnlyCollection<string>> GetKeysAsync(CancellationToken ct = default)
     {
-        return await Task.Run(() => GetKeys(ct), ct).ConfigureAwait(false);
+        return RunInline(() => GetKeys(ct), ct);
     }
 
     /// <inheritdoc />
@@ -187,9 +187,9 @@ public sealed class BitFasterCacheService : ICacheService
     }
 
     /// <inheritdoc />
-    public async Task<CacheEntryMetadata?> GetMetadataAsync(string key, CancellationToken ct = default)
+    public Task<CacheEntryMetadata?> GetMetadataAsync(string key, CancellationToken ct = default)
     {
-        return await Task.Run(() => GetMetadata(key, ct), ct).ConfigureAwait(false);
+        return RunInline(() => GetMetadata(key, ct), ct);
     }
 
     /// <inheritdoc />
@@ -258,6 +258,39 @@ public sealed class BitFasterCacheService : ICacheService
         {
             ReturnKeyLock(key, keyLock);
         }
+    }
+
+    /// <summary>
+    /// Runs an in-memory call on the calling thread and returns a completed task. Cancellation and exceptions
+    /// are reported through the task.
+    /// </summary>
+    private static Task<TResult> RunInline<TResult>(Func<TResult> call, CancellationToken ct)
+    {
+        if (ct.IsCancellationRequested)
+        {
+            return Task.FromCanceled<TResult>(ct);
+        }
+
+        try
+        {
+            return Task.FromResult(call());
+        }
+        catch (Exception exception)
+        {
+            return Task.FromException<TResult>(exception);
+        }
+    }
+
+    /// <inheritdoc cref="RunInline{TResult}(Func{TResult}, CancellationToken)"/>
+    private static Task RunInline(Action call, CancellationToken ct)
+    {
+        return RunInline(
+            () =>
+            {
+                call();
+                return true;
+            },
+            ct);
     }
 
     /// <summary>
