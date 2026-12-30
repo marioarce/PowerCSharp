@@ -260,6 +260,7 @@ This is the first stable production release of PowerCSharp, marking the transiti
 ### Fixed
 
 - **BitFaster cache expiry** — `BitFasterCacheService` now honors the `ttl` passed to `Set`, `SetAsync`, `GetOrCreate`, and `GetOrCreateAsync`. It was only recorded in the entry's metadata, so expired entries were still returned until they were evicted. Expired entries are now treated as misses, `GetWithResult` reports them as expired, and `GetKeys` leaves them out. A zero or negative `ttl` expires the entry immediately. **Behavior change:** applications that pass a `ttl` will reload entries once it elapses.
+- **BitFaster cache memory growth** — `BitFasterCacheService` no longer keeps metadata and a lock for every key it has ever seen. Metadata now leaves the cache with its entry, and the lock used by `GetOrCreate` and `GetOrCreateAsync` is removed when its last caller is done. **Behavior change:** `GetMetadata` returns `null` for evicted entries, and for missed keys it covers only the most recent ones, up to the cache capacity.
 
 ---
 

@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Diagnostics;
 using BitFaster.Caching.Lru;
 using Microsoft.Extensions.Logging;
@@ -12,6 +11,8 @@ namespace PowerCSharp.Feature.Cache.BitFaster;
 /// The BitFaster dependency is isolated to this package.
 /// Entries set with a time-to-live expire that long after they were written. Expiry is checked when an
 /// entry is read, so an expired entry can occupy capacity until it is next read or evicted.
+/// Metadata of a cached entry is dropped with the entry. Metadata of missed keys is kept only for the most
+/// recent ones, up to the same capacity.
 /// </summary>
 public sealed class BitFasterCacheService : ICacheService
 {
@@ -19,14 +20,15 @@ public sealed class BitFasterCacheService : ICacheService
     private const string CacheType = "Memory";
     
     private readonly ConcurrentLru<string, CacheItem> _cache;
-    private readonly ConcurrentDictionary<string, SemaphoreSlim> _keyLocks = new();
-    private readonly ConcurrentDictionary<string, InMemoryCacheEntryMetadata> _metadata = new();
+    private readonly ConcurrentLru<string, InMemoryCacheEntryMetadata> _missMetadata;
+    private readonly Dictionary<string, KeyLock> _keyLocks = new();
 
     /// <summary>Creates the cache with capacity from <see cref="BitFasterCacheOptions"/>.</summary>
     public BitFasterCacheService(IOptions<BitFasterCacheOptions> options, ILogger<BitFasterCacheService> logger)
     {
         var capacity = Math.Max(1, options.Value.Capacity);
         _cache = new ConcurrentLru<string, CacheItem>(capacity);
+        _missMetadata = new ConcurrentLru<string, InMemoryCacheEntryMetadata>(capacity);
 
         logger.LogInformation(
             "BitFaster in-memory cache initialized (capacity={Capacity}). This constructor running does not " +
@@ -42,7 +44,7 @@ public sealed class BitFasterCacheService : ICacheService
         
         try
         {
-            return Lookup(key, out value) == LookupStatus.Hit;
+            return Lookup(key, out value, out _) == LookupStatus.Hit;
         }
         finally
         {
@@ -82,16 +84,15 @@ public sealed class BitFasterCacheService : ICacheService
         
         try
         {
-            var status = Lookup<T>(key, out var value);
+            var status = Lookup<T>(key, out var value, out var metadata);
             if (status == LookupStatus.Hit)
             {
-                var metadata = GetMetadata(key, ct);
                 return CacheResult<T>.Success(value, metadata, ProviderName, CacheType, stopwatch.Elapsed);
             }
 
-            if (status == LookupStatus.Expired && GetMetadata(key, ct) is { } expiredMetadata)
+            if (status == LookupStatus.Expired)
             {
-                return CacheResult<T>.Expired(expiredMetadata, ProviderName, CacheType, stopwatch.Elapsed);
+                return CacheResult<T>.Expired(metadata, ProviderName, CacheType, stopwatch.Elapsed);
             }
 
             return CacheResult<T>.NotFound(key, ProviderName, CacheType, stopwatch.Elapsed);
@@ -114,9 +115,6 @@ public sealed class BitFasterCacheService : ICacheService
         // ConcurrentLru evicts by recency/capacity only, so the expiry is stored with the value.
         var now = DateTime.UtcNow;
         DateTime? expiresAtUtc = ttl.HasValue ? now.Add(ttl.Value) : null;
-        _cache.AddOrUpdate(key, new CacheItem(value, expiresAtUtc));
-
-        // Create or update metadata
         var metadata = new InMemoryCacheEntryMetadata(
             key: key,
             createdAtUtc: now,
@@ -127,8 +125,9 @@ public sealed class BitFasterCacheService : ICacheService
             accessCount: 1,
             hitCount: 0,
             missCount: 0);
-        
-        _metadata.AddOrUpdate(key, metadata, (_, _) => metadata);
+
+        _cache.AddOrUpdate(key, new CacheItem(value, metadata));
+        _missMetadata.TryRemove(key);
     }
 
     /// <inheritdoc />
@@ -141,7 +140,7 @@ public sealed class BitFasterCacheService : ICacheService
     public void Remove(string key, CancellationToken ct = default)
     {
         _cache.TryRemove(key);
-        _metadata.TryRemove(key, out _);
+        _missMetadata.TryRemove(key);
     }
 
     /// <inheritdoc />
@@ -154,7 +153,7 @@ public sealed class BitFasterCacheService : ICacheService
     public void Clear(CancellationToken ct = default)
     {
         _cache.Clear();
-        _metadata.Clear();
+        _missMetadata.Clear();
     }
 
     /// <inheritdoc />
@@ -179,7 +178,12 @@ public sealed class BitFasterCacheService : ICacheService
     /// <inheritdoc />
     public CacheEntryMetadata? GetMetadata(string key, CancellationToken ct = default)
     {
-        return _metadata.TryGetValue(key, out var metadata) ? metadata : null;
+        if (_cache.TryGet(key, out var item))
+        {
+            return item.Metadata;
+        }
+
+        return _missMetadata.TryGet(key, out var metadata) ? metadata : null;
     }
 
     /// <inheritdoc />
@@ -196,23 +200,29 @@ public sealed class BitFasterCacheService : ICacheService
             return existing;
         }
 
-        var keyLock = _keyLocks.GetOrAdd(key, _ => new SemaphoreSlim(1, 1));
-        keyLock.Wait(ct);
-
+        var keyLock = RentKeyLock(key);
         try
         {
-            if (TryGet<T>(key, out existing, ct))
+            keyLock.Semaphore.Wait(ct);
+            try
             {
-                return existing;
-            }
+                if (TryGet<T>(key, out existing, ct))
+                {
+                    return existing;
+                }
 
-            var created = factory();
-            Set(key, created, ttl, ct);
-            return created;
+                var created = factory();
+                Set(key, created, ttl, ct);
+                return created;
+            }
+            finally
+            {
+                keyLock.Semaphore.Release();
+            }
         }
         finally
         {
-            keyLock.Release();
+            ReturnKeyLock(key, keyLock);
         }
     }
 
@@ -224,97 +234,117 @@ public sealed class BitFasterCacheService : ICacheService
             return existing;
         }
 
-        var keyLock = _keyLocks.GetOrAdd(key, _ => new SemaphoreSlim(1, 1));
-        await keyLock.WaitAsync(ct).ConfigureAwait(false);
-        
+        var keyLock = RentKeyLock(key);
         try
         {
-            if (TryGet<T>(key, out existing, ct))
+            await keyLock.Semaphore.WaitAsync(ct).ConfigureAwait(false);
+            try
             {
-                return existing;
-            }
+                if (TryGet<T>(key, out existing, ct))
+                {
+                    return existing;
+                }
 
-            var created = await factory().ConfigureAwait(false);
-            Set(key, created, ttl, ct);
-            return created;
+                var created = await factory().ConfigureAwait(false);
+                Set(key, created, ttl, ct);
+                return created;
+            }
+            finally
+            {
+                keyLock.Semaphore.Release();
+            }
         }
         finally
         {
-            keyLock.Release();
+            ReturnKeyLock(key, keyLock);
         }
     }
 
-    private LookupStatus Lookup<T>(string key, out T value)
+    /// <summary>
+    /// Gets the lock for a key and counts the caller as a user of it. Each call needs one
+    /// <see cref="ReturnKeyLock"/>. The lock is removed only when its last user returns it, so all
+    /// simultaneous callers for a key share the same one.
+    /// </summary>
+    private KeyLock RentKeyLock(string key)
     {
-        var status = LookupStatus.NotFound;
-
-        if (_cache.TryGet(key, out var item))
+        lock (_keyLocks)
         {
-            if (item.IsExpired(DateTime.UtcNow))
+            if (!_keyLocks.TryGetValue(key, out var keyLock))
             {
-                // Remove only this item: another thread may already have stored a new value for the key.
-                _cache.TryRemove(new KeyValuePair<string, CacheItem>(key, item));
-                status = LookupStatus.Expired;
+                keyLock = new KeyLock();
+                _keyLocks.Add(key, keyLock);
             }
-            else if (item.Value is T typed)
-            {
-                UpdateMetadataForHit(key);
-                value = typed;
-                return LookupStatus.Hit;
-            }
-        }
 
-        UpdateMetadataForMiss(key);
-        value = default!;
-        return status;
+            keyLock.Users++;
+            return keyLock;
+        }
     }
 
-    private void UpdateMetadataForHit(string key)
+    private void ReturnKeyLock(string key, KeyLock keyLock)
     {
-        if (_metadata.TryGetValue(key, out var metadata))
+        lock (_keyLocks)
+        {
+            keyLock.Users--;
+            if (keyLock.Users == 0)
+            {
+                _keyLocks.Remove(key);
+            }
+        }
+    }
+
+    private LookupStatus Lookup<T>(string key, out T value, out InMemoryCacheEntryMetadata metadata)
+    {
+        value = default!;
+
+        if (!_cache.TryGet(key, out var item))
+        {
+            metadata = RecordMiss(key);
+            return LookupStatus.NotFound;
+        }
+
+        metadata = item.Metadata;
+
+        if (item.IsExpired(DateTime.UtcNow))
+        {
+            // Remove only this item: another thread may already have stored a new value for the key.
+            _cache.TryRemove(new KeyValuePair<string, CacheItem>(key, item));
+            metadata.UpdateAccess(isHit: false);
+            _missMetadata.AddOrUpdate(key, metadata);
+            return LookupStatus.Expired;
+        }
+
+        if (item.Value is T typed)
         {
             metadata.UpdateAccess(isHit: true);
+            value = typed;
+            return LookupStatus.Hit;
         }
-        else
-        {
-            // Create metadata for existing entry without creation time
-            var now = DateTime.UtcNow;
-            metadata = new InMemoryCacheEntryMetadata(
-                key: key,
-                createdAtUtc: now,
-                lastAccessedUtc: now,
-                expiresAtUtc: null,
-                sizeBytes: null,
-                isFresh: true,
-                accessCount: 1,
-                hitCount: 1,
-                missCount: 0);
-            _metadata.TryAdd(key, metadata);
-        }
+
+        metadata.UpdateAccess(isHit: false);
+        return LookupStatus.NotFound;
     }
 
-    private void UpdateMetadataForMiss(string key)
+    private InMemoryCacheEntryMetadata RecordMiss(string key)
     {
-        if (_metadata.TryGetValue(key, out var metadata))
+        if (_missMetadata.TryGet(key, out var metadata))
         {
             metadata.UpdateAccess(isHit: false);
+            return metadata;
         }
-        else
-        {
-            // Create metadata for miss
-            var now = DateTime.UtcNow;
-            metadata = new InMemoryCacheEntryMetadata(
-                key: key,
-                createdAtUtc: now,
-                lastAccessedUtc: now,
-                expiresAtUtc: null,
-                sizeBytes: null,
-                isFresh: false,
-                accessCount: 1,
-                hitCount: 0,
-                missCount: 1);
-            _metadata.TryAdd(key, metadata);
-        }
+
+        var now = DateTime.UtcNow;
+        metadata = new InMemoryCacheEntryMetadata(
+            key: key,
+            createdAtUtc: now,
+            lastAccessedUtc: now,
+            expiresAtUtc: null,
+            sizeBytes: null,
+            isFresh: false,
+            accessCount: 1,
+            hitCount: 0,
+            missCount: 1);
+        _missMetadata.AddOrUpdate(key, metadata);
+        return metadata;
     }
 
     private enum LookupStatus
@@ -324,19 +354,27 @@ public sealed class BitFasterCacheService : ICacheService
         Hit
     }
 
-    /// <summary>A cached value with its expiry. Compared by reference, so each write is distinct.</summary>
+    /// <summary>A cached value with its metadata. Compared by reference, so each write is distinct.</summary>
     private sealed class CacheItem
     {
-        private readonly DateTime? _expiresAtUtc;
-
-        public CacheItem(object? value, DateTime? expiresAtUtc)
+        public CacheItem(object? value, InMemoryCacheEntryMetadata metadata)
         {
             Value = value;
-            _expiresAtUtc = expiresAtUtc;
+            Metadata = metadata;
         }
 
         public object? Value { get; }
 
-        public bool IsExpired(DateTime utcNow) => _expiresAtUtc.HasValue && utcNow >= _expiresAtUtc.Value;
+        public InMemoryCacheEntryMetadata Metadata { get; }
+
+        public bool IsExpired(DateTime utcNow) => Metadata.ExpiresAtUtc.HasValue && utcNow >= Metadata.ExpiresAtUtc.Value;
+    }
+
+    /// <summary>The lock for one key, with the number of callers that hold it or wait for it.</summary>
+    private sealed class KeyLock
+    {
+        public SemaphoreSlim Semaphore { get; } = new(1, 1);
+
+        public int Users { get; set; }
     }
 }
