@@ -10,9 +10,9 @@
     <PackageId>PowerCSharp.BuiltInFeatures</PackageId>
     <PackageVersion>$(PowerCSharpFeaturesVersion)</PackageVersion>
     <Title>PowerCSharp Built-in Features</Title>
-    <Description>Bundle of lightweight, runtime-flag-toggled ASP.NET Core capabilities (starting with CORS). Toggle each via PowerFeatures:&lt;Key&gt;:Enabled. Any built-in can be disabled and replaced by a custom Pluggable Feature.</Description>
+    <Description>Common ASP.NET Core setup, each part behind a flag. Starts with CORS. Turn each part on or off in configuration with PowerFeatures:&lt;Key&gt;:Enabled. You can replace any of them with your own feature module.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageIcon>PowerCSharp_NuGet_Icon.png</PackageIcon>
+    <PackageIcon>PowerCSharp.BuiltInFeatures.png</PackageIcon>
     <PackageTags>csharp;dotnet;features;feature-flags;aspnetcore;cors;clean-architecture</PackageTags>
   </PropertyGroup>
 
@@ -26,7 +26,7 @@
 
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="\" />
-    <None Include="..\..\..\docs\images\PowerCSharp_NuGet_Icon.png" Pack="true" PackagePath="\" />
+    <None Include="..\..\..\docs\images\nuget\PowerCSharp.BuiltInFeatures.png" Pack="true" PackagePath="\" />
   </ItemGroup>
 
 </Project>
