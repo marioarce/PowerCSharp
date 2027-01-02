@@ -2,20 +2,19 @@
 
 ## Overview
 
-PowerCSharp.Helpers provides specialized helper classes for cryptography, JSON operations, and environment management. These focused utilities offer secure and reliable implementations of common programming tasks with comprehensive error handling.
+PowerCSharp.Helpers provides helper classes for hashing, JSON operations, and running async code from sync code.
 
 **Recent Improvements (v0.2.0):**
 - **Enhanced Security**: Improved cryptographic implementations with better error handling
 - **Performance Gains**: Optimized JSON serialization and deserialization
 - **Better Documentation**: Comprehensive usage examples and security best practices
-- **Environment Support**: Enhanced environment variable management with fallback values
 
 ## Architecture
 
 ### Design Principles
 
-1. **Security First**: Cryptographic operations follow security best practices
-2. **Error Resilience**: All methods handle exceptions gracefully
+1. **Simple Hashing**: `CryptoHelper` computes checksums. It is not for passwords or secrets
+2. **Error Resilience**: The `JsonHelper` methods return a fallback value instead of throwing
 3. **Performance Optimized**: Efficient implementations for common scenarios
 4. **Thread Safety**: All operations are thread-safe when used correctly
 5. **Zero Dependencies**: Minimal external dependencies for maximum compatibility
@@ -26,7 +25,7 @@ PowerCSharp.Helpers provides specialized helper classes for cryptography, JSON o
 PowerCSharp.Helpers/
 ├── CryptoHelper.cs
 ├── JsonHelper.cs
-├── EnvironmentHelper.cs
+├── AsyncHelper.cs
 └── (future helpers)
 ```
 
@@ -34,14 +33,13 @@ PowerCSharp.Helpers/
 
 ### CryptoHelper
 
-Provides secure cryptographic operations for hashing and random string generation.
+Computes hashes and generates random strings.
 
 #### Security Considerations
 
-- **SHA256**: Used for secure hashing and data integrity
-- **MD5**: Provided only for legacy compatibility (not cryptographically secure)
-- **Random Generation**: Uses cryptographically secure random number generation
-- **No Key Storage**: No sensitive data is stored in memory longer than necessary
+- **SHA256**: For checksums and data integrity. Do not use it for passwords, because it is too fast
+- **MD5**: For compatibility with older systems only. It is not secure
+- **Random strings**: `GenerateRandomString` uses `System.Random`, which can be predicted. Do not use it for passwords, tokens, or keys
 
 #### Methods
 
@@ -51,7 +49,7 @@ Provides secure cryptographic operations for hashing and random string generatio
 public static string ComputeSHA256(string input)
 ```
 
-**Purpose**: Computes SHA256 hash of a string using secure cryptographic algorithms.
+**Purpose**: Computes the SHA256 hash of a string.
 
 **Parameters**:
 - `input`: The input string to hash
@@ -62,40 +60,14 @@ public static string ComputeSHA256(string input)
 - Uses System.Security.Cryptography.SHA256
 - Input is encoded using UTF-8
 - Output is Base64 encoded for safe transport
-- Suitable for password hashing with proper salting
+- Do not use it to store passwords. Use `Rfc2898DeriveBytes` or the ASP.NET Core `PasswordHasher<TUser>`
 
 **Examples**:
 
 ```csharp
-// Basic usage
-string password = "userPassword123";
-string hash = CryptoHelper.ComputeSHA256(password);
-Console.WriteLine($"SHA256: {hash}");
-
-// In a secure authentication system
-public class SecurePasswordManager
-{
-    private readonly string _pepper;
-    
-    public SecurePasswordManager()
-    {
-        // Generate a server-wide pepper (store this securely)
-        _pepper = CryptoHelper.GenerateRandomString(32);
-    }
-    
-    public string HashPassword(string password, string salt)
-    {
-        // Combine password with salt and pepper for enhanced security
-        string combined = $"{password}{salt}{_pepper}";
-        return CryptoHelper.ComputeSHA256(combined);
-    }
-    
-    public bool VerifyPassword(string password, string salt, string storedHash)
-    {
-        string computedHash = HashPassword(password, salt);
-        return computedHash.Equals(storedHash, StringComparison.OrdinalIgnoreCase);
-    }
-}
+// Checksum of a text
+string checksum = CryptoHelper.ComputeSHA256("content to check");
+Console.WriteLine($"SHA256: {checksum}");
 ```
 
 ##### ComputeMD5
@@ -112,7 +84,7 @@ public static string ComputeMD5(string input)
 **Returns**: Hexadecimal MD5 hash
 
 **Security Notes**:
-- **NOT CRYPTographically SECURE** - Use only for legacy compatibility
+- **Not secure**. Use only for legacy compatibility
 - Suitable for file checksums and non-security applications
 - Do not use for password hashing or security-critical operations
 
@@ -154,133 +126,25 @@ public class FileIntegrityChecker
 public static string GenerateRandomString(int length)
 ```
 
-**Purpose**: Generates a cryptographically secure random string.
+**Purpose**: Generates a random alphanumeric string, for example for test data or sample names.
 
 **Parameters**:
-- `length`: The desired length of the random string
+- `length`: The length of the string
 
-**Returns**: Random alphanumeric string
+**Returns**: A string with uppercase letters, lowercase letters, and digits
 
 **Security Notes**:
-- Uses System.Random with time-based seeding
-- Contains uppercase, lowercase, and digits
-- Suitable for session tokens, temporary passwords, etc.
-- Not suitable for cryptographic keys (use proper crypto libraries)
+- It uses `System.Random`, so the result can be predicted
+- Do not use it for passwords, session tokens, API keys, or reset codes. Use `System.Security.Cryptography.RandomNumberGenerator` instead
 
 **Examples**:
 
 ```csharp
-// Basic usage
-string randomString = CryptoHelper.GenerateRandomString(16);
-Console.WriteLine($"Random: {randomString}");
+// A unique-looking name for a test file
+string fileName = $"test-{CryptoHelper.GenerateRandomString(8)}.txt";
 
-// In a token generation system
-public class TokenGenerator
-{
-    public string GenerateSessionToken()
-    {
-        return CryptoHelper.GenerateRandomString(64);
-    }
-    
-    public string GenerateTemporaryPassword()
-    {
-        return CryptoHelper.GenerateRandomString(12);
-    }
-    
-    public string GenerateApiKey()
-    {
-        return CryptoHelper.GenerateRandomString(32);
-    }
-}
-
-// In a user registration system
-public class UserRegistrationService
-{
-    public string GenerateVerificationCode()
-    {
-        return CryptoHelper.GenerateRandomString(8);
-    }
-    
-    public string GeneratePasswordResetToken()
-    {
-        return CryptoHelper.GenerateRandomString(32);
-    }
-}
-```
-
-#### Advanced Usage Patterns
-
-##### Secure Data Storage
-
-```csharp
-public class SecureDataStorage
-{
-    private readonly string _encryptionKey;
-    
-    public SecureDataStorage()
-    {
-        _encryptionKey = CryptoHelper.GenerateRandomString(64);
-    }
-    
-    public string StoreSecureData(string data)
-    {
-        string salt = CryptoHelper.GenerateRandomString(16);
-        string hash = CryptoHelper.ComputeSHA256($"{data}{salt}{_encryptionKey}");
-        
-        return $"{salt}:{hash}";
-    }
-    
-    public bool VerifySecureData(string data, string storedData)
-    {
-        var parts = storedData.Split(':');
-        if (parts.Length != 2)
-        {
-            return false;
-        }
-        
-        string salt = parts[0];
-        string storedHash = parts[1];
-        string computedHash = CryptoHelper.ComputeSHA256($"{data}{salt}{_encryptionKey}");
-        
-        return computedHash.Equals(storedHash, StringComparison.OrdinalIgnoreCase);
-    }
-}
-```
-
-##### API Security
-
-```csharp
-public class ApiSecurityService
-{
-    private readonly string _secretKey;
-    
-    public ApiSecurityService(string secretKey)
-    {
-        _secretKey = secretKey;
-    }
-    
-    public string GenerateRequestSignature(string endpoint, string timestamp, string payload)
-    {
-        string toSign = $"{endpoint}{timestamp}{payload}{_secretKey}";
-        return CryptoHelper.ComputeSHA256(toSign);
-    }
-    
-    public bool VerifyRequestSignature(string endpoint, string timestamp, string payload, string signature)
-    {
-        string expectedSignature = GenerateRequestSignature(endpoint, timestamp, payload);
-        return expectedSignature.Equals(signature, StringComparison.OrdinalIgnoreCase);
-    }
-    
-    public string GenerateApiKey()
-    {
-        return CryptoHelper.GenerateRandomString(32);
-    }
-    
-    public string GenerateApiSecret()
-    {
-        return CryptoHelper.GenerateRandomString(64);
-    }
-}
+// A secret: use RandomNumberGenerator from .NET
+string token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
 ```
 
 ### JsonHelper
@@ -489,7 +353,7 @@ public class RobustApiClient
         }
     }
     
-    public void LogApiCall<T>(string method, string endpoint, T? data = null, Exception? exception = null)
+    public void LogApiCall<T>(string method, string endpoint, T? data = default, Exception? exception = null)
     {
         var logEntry = new
         {
@@ -634,251 +498,37 @@ public class AdvancedConfigurationManager
 }
 ```
 
-### EnvironmentHelper
+### AsyncHelper
 
-Provides environment information and system resource management utilities.
-
-#### Key Features
-
-- **Environment Variables**: Safe access with default values
-- **System Information**: Hardware and operating system details
-- **Process Information**: Current process resource usage
-- **Thread-Safe Operations**: All methods are thread-safe
+Runs async code from sync code without deadlocks. Use it only where you cannot use `await`, such as in a synchronous framework.
 
 #### Methods
 
-##### GetEnvironmentVariable
+##### RunSync
 
 ```csharp
-public static string GetEnvironmentVariable(string key, string defaultValue = "")
+public static T RunSync<T>(Func<Task<T>> func)
+public static T RunSync<T>(Func<ValueTask<T>> func)
+public static void RunSync(Func<ValueTask> func)
 ```
 
-**Purpose**: Gets environment variable value with fallback to default.
-
-**Parameters**:
-- `key`: Environment variable name
-- `defaultValue`: Default value if variable not found
-
-**Returns**: Environment variable value or default
+**Purpose**: Runs an async function and blocks until it completes. Exceptions reach the caller.
 
 **Examples**:
 
 ```csharp
-// Basic usage
-string dbConnection = EnvironmentHelper.GetEnvironmentVariable("DATABASE_CONNECTION", 
-    "Server=localhost;Database=Default;");
-string logLevel = EnvironmentHelper.GetEnvironmentVariable("LOG_LEVEL", "Information");
-
-// In a configuration system
-public class EnvironmentConfiguration
+public class SettingsReader
 {
-    public string DatabaseConnection => EnvironmentHelper.GetEnvironmentVariable("DATABASE_CONNECTION");
-    public string ApiKey => EnvironmentHelper.GetEnvironmentVariable("API_KEY");
-    public int Timeout => int.Parse(EnvironmentHelper.GetEnvironmentVariable("TIMEOUT", "30"));
-    public bool EnableDebug => bool.Parse(EnvironmentHelper.GetEnvironmentVariable("ENABLE_DEBUG", "false"));
-}
-```
-
-##### System Properties
-
-```csharp
-public static string MachineName { get; }
-public static string UserName { get; }
-public static bool Is64BitProcess { get; }
-public static string OSVersion { get; }
-```
-
-**Examples**:
-
-```csharp
-// System information
-Console.WriteLine($"Machine: {EnvironmentHelper.MachineName}");
-Console.WriteLine($"User: {EnvironmentHelper.UserName}");
-Console.WriteLine($"64-bit: {EnvironmentHelper.Is64BitProcess}");
-Console.WriteLine($"OS: {EnvironmentHelper.OSVersion}");
-
-// In a diagnostic system
-public class SystemDiagnostics
-{
-    public void LogSystemInfo()
+    public string Read(string path)
     {
-        var info = new
-        {
-            MachineName = EnvironmentHelper.MachineName,
-            UserName = EnvironmentHelper.UserName,
-            Is64Bit = EnvironmentHelper.Is64BitProcess,
-            OSVersion = EnvironmentHelper.OSVersion.ToString(),
-            ProcessorCount = Environment.ProcessorCount,
-            WorkingDirectory = Environment.CurrentDirectory
-        };
-        
-        string json = JsonHelper.SafeSerialize(info);
-        Console.WriteLine($"System Info: {json}");
+        return AsyncHelper.RunSync(() => File.ReadAllTextAsync(path));
     }
 }
 ```
 
-#### Advanced Usage Patterns
+### EnvironmentHelper
 
-##### Resource Monitoring
-
-```csharp
-public class ResourceMonitor
-{
-    public class ResourceInfo
-    {
-        public DateTime Timestamp { get; set; }
-        public long WorkingSet { get; set; }
-        public long PrivateMemory { get; set; }
-        public int ThreadCount { get; set; }
-        public double CpuUsage { get; set; }
-        public TimeSpan Uptime { get; set; }
-    }
-    
-    private readonly Process _process;
-    private readonly PerformanceCounter _cpuCounter;
-    
-    public ResourceMonitor()
-    {
-        _process = Process.GetCurrentProcess();
-        _cpuCounter = new PerformanceCounter("Process", "% Processor Time", _process.ProcessName);
-    }
-    
-    public ResourceInfo GetCurrentResourceInfo()
-    {
-        _process.Refresh();
-        
-        return new ResourceInfo
-        {
-            Timestamp = DateTime.UtcNow,
-            WorkingSet = _process.WorkingSet64,
-            PrivateMemory = _process.PrivateMemorySize64,
-            ThreadCount = _process.Threads.Count,
-            CpuUsage = _cpuCounter.NextValue(),
-            Uptime = DateTime.Now - _process.StartTime
-        };
-    }
-    
-    public void StartMonitoring(int intervalSeconds = 60)
-    {
-        var timer = new Timer(_ =>
-        {
-            var info = GetCurrentResourceInfo();
-            LogResourceInfo(info);
-        }, null, 0, intervalSeconds * 1000);
-    }
-    
-    private void LogResourceInfo(ResourceInfo info)
-    {
-        var logEntry = new
-        {
-            Timestamp = info.Timestamp,
-            WorkingSetMB = info.WorkingSet / 1024 / 1024,
-            PrivateMemoryMB = info.PrivateMemory / 1024 / 1024,
-            ThreadCount = info.ThreadCount,
-            CpuUsage = info.CpuUsage,
-            UptimeMinutes = (int)info.Uptime.TotalMinutes,
-            Machine = EnvironmentHelper.MachineName,
-            Process = _process.ProcessName
-        };
-        
-        string json = JsonHelper.SafeSerialize(logEntry);
-        Console.WriteLine($"Resource Monitor: {json}");
-    }
-    
-    public void Dispose()
-    {
-        _cpuCounter?.Dispose();
-        _process?.Dispose();
-    }
-}
-```
-
-##### Application Lifecycle Management
-
-```csharp
-public class ApplicationLifecycleManager
-{
-    private readonly string _applicationName;
-    private readonly string _logDirectory;
-    
-    public ApplicationLifecycleManager(string applicationName)
-    {
-        _applicationName = applicationName;
-        _logDirectory = EnvironmentHelper.GetEnvironmentVariable("LOG_DIRECTORY", 
-            Path.Combine(Environment.CurrentDirectory, "logs"));
-        
-        Directory.CreateDirectory(_logDirectory);
-    }
-    
-    public void OnApplicationStart()
-    {
-        var startupInfo = new
-        {
-            EventType = "ApplicationStart",
-            Timestamp = DateTime.UtcNow,
-            Application = _applicationName,
-            Machine = EnvironmentHelper.MachineName,
-            User = EnvironmentHelper.UserName,
-            ProcessId = Environment.ProcessId,
-            WorkingDirectory = Environment.CurrentDirectory,
-            CommandLine = Environment.CommandLine,
-            EnvironmentVariables = GetRelevantEnvironmentVariables()
-        };
-        
-        LogEvent(startupInfo);
-    }
-    
-    public void OnApplicationShutdown()
-    {
-        var shutdownInfo = new
-        {
-            EventType = "ApplicationShutdown",
-            Timestamp = DateTime.UtcNow,
-            Application = _applicationName,
-            Machine = EnvironmentHelper.MachineName,
-            User = EnvironmentHelper.UserName,
-            ProcessId = Environment.ProcessId
-        };
-        
-        LogEvent(shutdownInfo);
-    }
-    
-    private Dictionary<string, string> GetRelevantEnvironmentVariables()
-    {
-        var relevantVars = new[]
-        {
-            "DOTNET_ENVIRONMENT",
-            "ASPNETCORE_ENVIRONMENT",
-            "LOG_LEVEL",
-            "DATABASE_CONNECTION",
-            "API_KEY"
-        };
-        
-        return relevantVars.ToDictionary(
-            var => var,
-            var => EnvironmentHelper.GetEnvironmentVariable(var, "Not Set")
-        );
-    }
-    
-    private void LogEvent(object eventData)
-    {
-        string json = JsonHelper.SafeSerialize(eventData);
-        string prettyJson = JsonHelper.PrettyPrint(json);
-        
-        string logFile = Path.Combine(_logDirectory, $"{_applicationName}_{DateTime.Now:yyyyMMdd}.log");
-        
-        try
-        {
-            File.AppendAllText(logFile, prettyJson + Environment.NewLine + Environment.NewLine);
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Failed to log event: {ex.Message}");
-        }
-    }
-}
-```
+`EnvironmentHelper` is in the `PowerCSharp.Extensions.AspNetCore` package. See [EnvironmentHelper](PowerCSharp.Extensions.AspNetCore.md#environmenthelper).
 
 ## Performance Considerations
 
@@ -896,21 +546,14 @@ public class ApplicationLifecycleManager
 3. **Async Operations**: Use async versions for I/O-bound operations
 4. **Object Pooling**: Consider object pooling for frequent serialization
 
-### EnvironmentHelper Performance
-
-1. **Cache Environment Variables**: Cache frequently accessed environment variables
-2. **Lazy Loading**: Load system information only when needed
-3. **Resource Monitoring**: Use appropriate intervals for resource monitoring
-4. **Memory Efficiency**: Minimize allocations in hot paths
-
 ## Security Best Practices
 
 ### Cryptographic Security
 
 1. **Use Strong Hashes**: Prefer SHA256 over MD5 for security applications
-2. **Salt and Pepper**: Always use salt for password hashing
+2. **Passwords**: Use a password hashing function such as PBKDF2, not SHA256 or MD5
 3. **Key Management**: Never store cryptographic keys in source code
-4. **Secure Random**: Use cryptographically secure random generation
+4. **Secure Random**: Use `RandomNumberGenerator` for secrets, not `GenerateRandomString`
 
 ### Data Protection
 
@@ -940,7 +583,7 @@ public class ApplicationLifecycleManager
 ### v0.1.0
 - Initial release with CryptoHelper, JsonHelper, and EnvironmentHelper
 - Comprehensive error handling and safety checks
-- Secure cryptographic operations
+- SHA256 and MD5 hashing
 - Safe JSON serialization/deserialization
 - Environment information access
 - Performance-optimized implementations
