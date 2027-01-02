@@ -55,7 +55,7 @@ cache.EvictToLimit();
 - **Package ID:** `PowerCSharp.Feature.Cache.Disk`
 - **Depends on:** `PowerCSharp.Feature.Cache.Abstractions` (+ `PowerCSharp.Core`, `PowerCSharp.Helpers`, `PowerCSharp.Extensions`)
 - **Target framework:** `net8.0`
-- **Activate:** `PowerFeatures:DiskCache:Enabled = true` or call `services.AddCacheDisk(configuration)`
+- **Activate:** call `services.AddCacheDisk(configuration)`. It does not read `PowerFeatures:DiskCache:Enabled`
 
 ## Namespaces
 
