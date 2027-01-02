@@ -270,7 +270,7 @@ string orderExpression = "Name DESC, Age ASC";
 var orderDelegates = orderExpression.GetOrderDelegates<Person>();
 ```
 
-### IEnumerableExtensions
+### DynamicEnumerableExtensions
 
 #### FilterDynamic<TSource>
 
@@ -459,7 +459,7 @@ public static string? FirstCharToLowerCase(this string? input)
 Converts the string to camel case format.
 
 ```csharp
-public static string ToCamelCase(this string input)
+public static string? ToCamelCase(this string input)
 ```
 
 #### NormalizeKey
@@ -467,7 +467,7 @@ public static string ToCamelCase(this string input)
 Normalizes a string to be a valid JSON key.
 
 ```csharp
-public static string NormalizeKey(this string input)
+public static string? NormalizeKey(this string input)
 ```
 
 #### AsAscii
