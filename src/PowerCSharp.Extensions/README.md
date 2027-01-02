@@ -24,7 +24,7 @@ Cross-platform extension methods for .NET developers that enhance productivity a
   - `PowerCSharp.Core` (for shared interfaces)
   - `System.Linq.Dynamic.Core` v1.7.2 (for dynamic LINQ)
   - `Ben.Demystifier` v0.4.1 (for enhanced exception demystification)
-  - `System.Text.Json` v10.0.8 (for JSON processing)
+  - `System.Text.Json` v10.0.16 (for JSON processing)
 
 **Note:** ASP.NET Core specific extensions (Configuration, URI manipulation) are now available in the separate `PowerCSharp.Extensions.AspNetCore` package.
 

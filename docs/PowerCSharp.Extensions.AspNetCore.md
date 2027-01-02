@@ -18,7 +18,7 @@ PowerCSharp.Extensions.AspNetCore provides ASP.NET Core specific extension metho
 ## Dependencies
 
 - **PowerCSharp.Core** v0.3.0 - Shared interfaces and base functionality
-- **Microsoft.AspNetCore.WebUtilities** v8.0.8 - URL query string manipulation and web utilities
+- **Microsoft.AspNetCore.WebUtilities** v8.0.34 - URL query string manipulation and web utilities
 - **Microsoft.Extensions.Configuration.Abstractions** v8.0.0 - Configuration support
 - **Microsoft.Extensions.Configuration.Binder** v8.0.0 - Configuration binding
 - **Microsoft.Extensions.DependencyInjection** v8.0.0 - Dependency injection support

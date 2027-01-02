@@ -21,7 +21,7 @@ Specialized helper classes for cryptography and JSON operations. These focused u
 - **Target Frameworks:** .NET 8.0, .NET Standard 2.0
 - **Dependencies:** 
   - `PowerCSharp.Core` v0.3.0 (for shared interfaces)
-  - `System.Text.Json` v10.0.8 (for JSON operations)
+  - `System.Text.Json` v10.0.16 (for JSON operations)
 
 ## 🚀 Installation
 

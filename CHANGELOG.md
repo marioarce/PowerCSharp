@@ -274,6 +274,15 @@ This is the first stable production release of PowerCSharp, marking the transiti
 
 ---
 
+## [Unreleased]
+
+### Security
+
+- **`System.Text.Json` 10.0.16** — updated from 10.0.8, which has a [high severity vulnerability](https://github.com/advisories/GHSA-jhxf-6qff-p2jg). It affects `PowerCSharp.Extensions`, `PowerCSharp.Helpers`, `PowerCSharp.Compatibility`, `PowerCSharp.Feature.Sanitization.Abstractions`, `PowerCSharp.Operational.Abstractions`, and the packages that depend on them.
+- **`Microsoft.AspNetCore.WebUtilities` 8.0.34** — updated from 8.0.8, which has a [high severity vulnerability](https://github.com/advisories/GHSA-x33c-w48q-qrgc). It affects `PowerCSharp.Extensions.AspNetCore`.
+
+---
+
 ## Version History
 
 ### Future Releases
