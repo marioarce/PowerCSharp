@@ -29,20 +29,31 @@ PowerCSharp.Extensions provides cross-platform extension methods for .NET develo
 PowerCSharp.Extensions/
 ├── Collections/
 │   ├── CollectionExtensions.cs
+│   ├── ConcurrentBagExtensions.cs
+│   ├── DynamicEnumerableExtensions.cs
+│   ├── EnumerableExtensions.cs
 │   └── IListExtensions.cs
+├── Compression/
+│   └── CompressionExtensions.cs
 ├── DateTimeExtensions.cs
-├── EnumerableExtensions.cs
+├── Http/
+│   ├── HttpStatusCodeExtensions.cs
+│   └── MediaTypeExtensions.cs
+├── IO/
+│   ├── DirectoryExtensions.cs
+│   └── PathExtensions.cs
 ├── Json/
-│   ├── JsonExtensions.cs
 │   └── JsonElementExtensions.cs
 ├── Linq/
 │   ├── DynamicExpressionExtensions.cs
-│   └── IEnumerableExtensions.cs
+│   └── OrderClause.cs
 ├── Objects/
 │   ├── ExceptionExtensions.cs
 │   ├── GenericExtensions.cs
 │   ├── HashExtensions.cs
 │   └── ObjectExtensions.cs
+├── Security/
+│   └── Base64Extensions.cs
 ├── Streams/
 │   └── StreamExtensions.cs
 ├── Strings/
@@ -51,8 +62,6 @@ PowerCSharp.Extensions/
 ├── Types/
 │   ├── GenericTypeExtensions.cs
 │   └── TypeExtensions.cs
-├── IO/
-│   └── PathExtensions.cs
 └── Xml/
     └── XmlExtensions.cs
 ```
@@ -225,7 +234,7 @@ public class DataFormatter
 ##### ToCamelCase
 
 ```csharp
-public static string ToCamelCase(this string input)
+public static string? ToCamelCase(this string input)
 ```
 
 **Purpose**: Converts a string to camelCase format.
@@ -321,7 +330,7 @@ Enhanced collection operations for better data manipulation.
 ##### IsNullOrEmpty
 
 ```csharp
-public static bool IsNullOrEmpty<T>(this IEnumerable<T> source)
+public static bool IsNullOrEmpty<T>(this IEnumerable<T>? source)
 ```
 
 **Purpose**: Checks if a collection is null or empty.
@@ -357,7 +366,7 @@ public class DataProcessor
 ##### FirstOrDefaultSafe
 
 ```csharp
-public static T FirstOrDefaultSafe<T>(this IEnumerable<T> source, T defaultValue = default)
+public static T? FirstOrDefaultSafe<T>(this IEnumerable<T> source, T? defaultValue = default)
 ```
 
 **Purpose**: Safely gets the first element or returns default value.
