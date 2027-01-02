@@ -23,7 +23,7 @@ using PowerCSharp.Extensions.Strings;
 string title = "hello world".ToTitleCase(); // "Hello World"
 ```
 
-Each package is separate. Remove the reference, and nothing of it stays in your application. Features have one more switch: set `PowerFeatures:<Key>:Enabled` to `false`.
+Each package is separate. Remove the reference, and nothing of it stays in your application. Features have one more switch: set `PowerFeatures:<Key>:Enabled` to `false`. The cache providers do not read this flag. To turn one off, remove its `AddCacheBitFaster` or `AddCacheDisk` call.
 
 **Official website:** [powercsharp.net](https://powercsharp.net/)
 
@@ -43,7 +43,7 @@ PowerCSharp is a comprehensive library of extension methods, utilities, and help
 
 ## 📦 Packages
 
-PowerCSharp is organized into focused, independently versioned packages.
+PowerCSharp is organized into focused packages. The core libraries share one version, except `PowerCSharp.Compatibility`, which has its own. The Features Framework and each feature family also have their own version.
 
 ### Core Libraries
 
