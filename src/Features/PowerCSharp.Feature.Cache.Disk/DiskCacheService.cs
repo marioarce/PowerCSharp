@@ -374,46 +374,7 @@ public sealed class DiskCacheService : IDiskCacheService, IDisposable
 
         try
         {
-            WithKeyLock(key, async() =>
-            {
-                var fileName = HashFileName(key);
-                var filePath = Path.Combine(_rootDirectory, fileName);
-
-                // Atomic write: temp file then move
-                var tempPath = filePath + ".tmp";
-
-                using (var stream = File.Create(tempPath))
-                {
-                    await JsonSerializer
-                        .SerializeAsync(stream, value, cancellationToken: cancellationToken)
-                        .ConfigureAwait(false);
-                }
-
-                if (File.Exists(filePath))
-                {
-                    File.Delete(filePath);
-                }
-
-                File.Move(tempPath, filePath);
-
-                // Update index
-                var now = DateTime.UtcNow;
-
-                var entry = new DiskCacheIndexEntry
-                {
-                    FilePath = fileName,
-                    CreatedAtUtc = now,
-                    LastAccessedUtc = now,
-                    ExpiresAtUtc = _options.DefaultTtlSeconds > 0 ? now.AddSeconds(_options.DefaultTtlSeconds) : null
-                };
-
-                lock (_indexLock)
-                {
-                    _index.Entries[key] = entry;
-                    EvictIfNeeded();
-                    SaveIndex();
-                }
-            });
+            await SetCoreAsync(key, value, HashFileName(key), ttl: null, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -478,45 +439,7 @@ public sealed class DiskCacheService : IDiskCacheService, IDisposable
 
         try
         {
-            WithKeyLock(key, async() =>
-            {
-                var fileName = HashFileName(key, fileKind);
-                var filePath = Path.Combine(_rootDirectory, fileName);
-
-                // Atomic write: temp file then move
-                var tempPath = filePath + ".tmp";
-
-                using (var stream = File.Create(tempPath))
-                {
-                    await JsonSerializer
-                        .SerializeAsync(stream, value, cancellationToken: cancellationToken)
-                        .ConfigureAwait(false);
-                }
-
-                if (File.Exists(filePath))
-                {
-                    File.Delete(filePath);
-                }
-
-                File.Move(tempPath, filePath);
-
-                // Update index
-                var now = DateTime.UtcNow;
-                var entry = new DiskCacheIndexEntry
-                {
-                    FilePath = fileName,
-                    CreatedAtUtc = now,
-                    LastAccessedUtc = now,
-                    ExpiresAtUtc = _options.DefaultTtlSeconds > 0 ? now.AddSeconds(_options.DefaultTtlSeconds) : null
-                };
-
-                lock (_indexLock)
-                {
-                    _index.Entries[key] = entry;
-                    EvictIfNeeded();
-                    SaveIndex();
-                }
-            });
+            await SetCoreAsync(key, value, HashFileName(key, fileKind), ttl: null, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -888,7 +811,7 @@ public sealed class DiskCacheService : IDiskCacheService, IDisposable
 
             // Create new value
             var created = await factory().ConfigureAwait(false);
-            await SetAsync(key, created, ct).ConfigureAwait(false);
+            await SetCoreAsync(key, created, HashFileName(key), ttl, ct).ConfigureAwait(false);
 
             return created;
         }
@@ -930,7 +853,7 @@ public sealed class DiskCacheService : IDiskCacheService, IDisposable
 
             // Create new value
             var created = await factory().ConfigureAwait(false);
-            await SetAsync(key, created, fileKind, ct).ConfigureAwait(false);
+            await SetCoreAsync(key, created, HashFileName(key, fileKind), ttl, ct).ConfigureAwait(false);
 
             return created;
         }
@@ -1041,6 +964,87 @@ public sealed class DiskCacheService : IDiskCacheService, IDisposable
     public async ValueTask EvictToLimitAsync(CancellationToken cancellationToken = default)
     {
         await Task.Run(() => EvictToLimit(), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Writes a value and its index entry. The caller must hold the in-process lock of the key.
+    /// </summary>
+    private async Task SetCoreAsync<T>(string key, T value, string fileName, TimeSpan? ttl, CancellationToken cancellationToken)
+    {
+        var filePath = Path.Combine(_rootDirectory, fileName);
+
+        // Atomic write: temp file then move. The name is unique, so that two writers never share a temp file.
+        var tempPath = CreateTempPath(filePath);
+
+        try
+        {
+            using (var stream = File.Create(tempPath))
+            {
+                await JsonSerializer
+                    .SerializeAsync(stream, value, cancellationToken: cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            // A mutex belongs to a thread, so nothing inside this lock can be awaited
+            WithKeyLock(key, () =>
+            {
+                lock (_indexLock)
+                {
+                    File.Move(tempPath, filePath, overwrite: true);
+
+                    var now = DateTime.UtcNow;
+
+                    _index.Entries[key] = new DiskCacheIndexEntry
+                    {
+                        FilePath = fileName,
+                        CreatedAtUtc = now,
+                        LastAccessedUtc = now,
+                        ExpiresAtUtc = GetExpiration(now, ttl)
+                    };
+
+                    EvictIfNeeded();
+                    SaveIndex();
+                }
+            });
+        }
+        catch
+        {
+            TryDeleteTempFile(tempPath);
+            throw;
+        }
+    }
+
+    private static string CreateTempPath(string filePath) => $"{filePath}.{Guid.NewGuid():N}.tmp";
+
+    private void TryDeleteTempFile(string tempPath)
+    {
+        try
+        {
+            File.Delete(tempPath);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(ex, "Failed to delete temporary cache file {Path}", tempPath);
+        }
+    }
+
+    /// <summary>
+    /// Returns when an entry expires: after <paramref name="ttl"/> if it is set, otherwise after the default TTL.
+    /// Returns null for an entry that never expires.
+    /// </summary>
+    private DateTime? GetExpiration(DateTime now, TimeSpan? ttl)
+    {
+        if (ttl == null)
+        {
+            return _options.DefaultTtlSeconds > 0 ? now.AddSeconds(_options.DefaultTtlSeconds) : null;
+        }
+
+        if (ttl.Value <= TimeSpan.Zero)
+        {
+            return now;
+        }
+
+        return ttl.Value < DateTime.MaxValue - now ? now + ttl.Value : null;
     }
 
     private bool TryGetEntry(string key, out DiskCacheIndexEntry? entry)
