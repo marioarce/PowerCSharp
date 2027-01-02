@@ -32,28 +32,20 @@ modernize freely" — the constraint here is backward compatibility, not code qu
   `System.Net.Http` 4.3.4 back-compat package, and `Microsoft.CSharp` for dynamic support. Do not
   add a dependency here that assumes a modern BCL surface is present.
 
-## 2. The CI Gap — Read Before Assuming Test Coverage
+## 2. Where the Tests Run
 
-- `PowerCSharp.Compatibility.Extensions.Tests` was removed from `PowerCSharp.sln` and from the CI
-  build matrix in commit `86464f7` ("ci: revert CI to single Ubuntu runner and remove
-  Compatibility.Extensions.Tests from solution").
-- The test project now lives **only** in the separate `PowerCSharp-Compatibility.sln`, which
-  `.github/workflows/ci-cd.yml` never builds or runs.
-- The package itself is in `PowerCSharp.sln`, so CI builds it on every pull request, and the release
-  jobs pack and publish it with the other packages.
-- **Practical consequence:** CI finds compile errors in `PowerCSharp.Compatibility`, but it does not
-  run its tests. If you modify this package:
-  - Manually build and run its tests via `PowerCSharp-Compatibility.sln`:
-    ```bash
-    dotnet test PowerCSharp-Compatibility.sln --configuration Release
-    ```
-  - Say so explicitly in your response (`<risk>` per the root `CLAUDE.md`) — do not report
-    "tests pass" based on the main solution's green CI run, since that run does not exercise this
-    package's tests at all.
-- This gap is a known, named issue, not something to silently "fix" by re-adding the test project
-  to the main solution without asking — the removal in `86464f7` may have been a deliberate,
-  considered call (e.g. avoiding a cross-platform matrix cost) rather than an oversight. Flag it
-  as an open question rather than reverting it unilaterally.
+- The package is in `PowerCSharp.sln`, so CI builds it on every pull request, and the release jobs
+  pack and publish it with the other packages.
+- `PowerCSharp.Compatibility.Extensions.Tests` is **only** in `PowerCSharp-Compatibility.sln`. The
+  `windows-tests` job in `.github/workflows/ci-cd.yml` runs it on `net48` and `net8.0`. The Ubuntu
+  job does not, and packing waits for both jobs.
+- **Practical consequence:** a green run of `PowerCSharp.sln` says nothing about these tests. If you
+  modify this package, run them on Windows, or check the `Windows Tests` job of the pull request:
+  ```bash
+  dotnet test PowerCSharp-Compatibility.sln --configuration Release
+  ```
+- No test runs on `net462` or `net472`. CI only builds them. Say so as a `<risk>` (root `CLAUDE.md`)
+  when a change can behave differently there.
 
 ## 3. Versioning
 
@@ -70,5 +62,4 @@ edit + manual tag flow — do not assume either path silently.
   `Extensions/StringExtensions.cs` for the existing pattern in this package specifically).
 - Do not introduce a dependency on any `net8.0`-only package or language feature — verify
   buildability against all three target frameworks (`net48`, `net462`, `net472`) before considering
-  a change complete, using `PowerCSharp-Compatibility.sln` since CI does not run the tests of this
-  package (Section 2).
+  a change complete, using `PowerCSharp-Compatibility.sln` (Section 2).

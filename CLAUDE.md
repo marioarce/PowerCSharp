@@ -104,8 +104,8 @@ including the future `PowerCSharp.Feature.Sitecore`.
 - `PowerCSharp.sln` — the main solution; drives `dotnet build` / `test` / `pack` in CI
   (`.github/workflows/ci-cd.yml`).
 - `PowerCSharp-Compatibility.sln` — the .NET Framework layer with its tests. The package is also in
-  `PowerCSharp.sln`, so CI builds and packs it, but **CI does not run its tests** — see `src/PowerCSharp.Compatibility/CLAUDE.md` for the implication
-  before touching that package.
+  `PowerCSharp.sln`, so CI builds and packs it. Only the `windows-tests` job runs its tests — see
+  `src/PowerCSharp.Compatibility/CLAUDE.md` before touching that package.
 
 ## 4. Versioning Model
 
@@ -200,7 +200,7 @@ The .NET Framework compatibility layer is **not** covered by the commands above 
   pluggable Feature package, cutting a release).
 - `src/Features/CLAUDE.md` — Features Framework internals, extension points, Sitecore roadmap.
 - `src/Features/PowerCSharp.Feature.Cache.Disk/CLAUDE.md` — disk-cache locking model and hazards.
-- `src/PowerCSharp.Compatibility/CLAUDE.md` — .NET Framework layer constraints and the CI gap.
+- `src/PowerCSharp.Compatibility/CLAUDE.md` — .NET Framework layer constraints and how CI tests it.
 - `docs/WORKFLOW.md` — GitFlow branching and CI/CD pipeline reference (human-facing, complements
   this file).
 - `docs/PowerCSharp.Features.Architecture.md` and
