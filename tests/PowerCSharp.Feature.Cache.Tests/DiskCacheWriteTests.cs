@@ -129,6 +129,58 @@ public sealed class DiskCacheWriteTests : IDisposable
     }
 
     [Fact]
+    public async Task GetOrCreateAsync_ValueCannotBeWritten_ReturnsTheValue()
+    {
+        using var cache = CreateCache();
+        var value = new ThrowingValue();
+
+        Assert.Same(value, await cache.GetOrCreateAsync("key", () => Task.FromResult(value)));
+        Assert.Same(value, cache.GetOrCreate("key", () => value));
+        Assert.Empty(cache.GetKeys());
+        Assert.Empty(Directory.GetFiles(_directory, "*.tmp"));
+    }
+
+    [Theory]
+    [InlineData("missing")]
+    [InlineData("stored")]
+    [InlineData("expired")]
+    public async Task GetOrCreateAsync_IndexCannotBeSaved_ReturnsTheValue(string key)
+    {
+        using var cache = CreateCache();
+        await cache.SetAsync("stored", "value");
+        await cache.GetOrCreateAsync("expired", () => Task.FromResult("old"), TimeSpan.Zero);
+        BlockIndexFile();
+
+        Assert.Equal("value", await cache.GetOrCreateAsync(key, () => Task.FromResult("value")));
+        await Assert.ThrowsAnyAsync<Exception>(async () => await cache.SetAsync(key, "value"));
+    }
+
+    [Fact]
+    public async Task GetOrCreateAsync_FactoryFails_ErrorReachesCaller()
+    {
+        using var cache = CreateCache();
+
+        await Assert.ThrowsAsync<IOException>(
+            async () => await cache.GetOrCreateAsync<string>("key", () => throw new IOException("factory")));
+    }
+
+    [Fact]
+    public async Task GetOrCreateAsync_CanceledDuringWrite_Throws()
+    {
+        using var cache = CreateCache();
+        using var source = new CancellationTokenSource();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await cache.GetOrCreateAsync(
+            "key",
+            () =>
+            {
+                source.Cancel();
+                return Task.FromResult("created");
+            },
+            ct: source.Token));
+    }
+
+    [Fact]
     public async Task GetOrCreateAsync_ConcurrentCallers_RunFactoryOnce()
     {
         using var cache = CreateCache();
@@ -217,6 +269,14 @@ public sealed class DiskCacheWriteTests : IDisposable
         Assert.False(File.Exists(old));
         Assert.True(File.Exists(recent));
         Assert.True(File.Exists(other));
+    }
+
+    /// <summary>A directory in place of index.json makes every save of the index fail, on all platforms.</summary>
+    private void BlockIndexFile()
+    {
+        var path = Path.Combine(_directory, "index.json");
+        File.Delete(path);
+        Directory.CreateDirectory(path);
     }
 
     private static async Task<TimeSpan?> GetTtlAsync(DiskCacheService cache, string key)
