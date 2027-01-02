@@ -28,7 +28,7 @@ The Features system turns reusable capabilities (cache, sanitization, observabil
 
 **Pluggable Features** are complex and/or third-party-bearing capabilities (Cache, Sitecore, Sentry, OpenTelemetry, AWS Secrets). Each is its own package so its dependencies only enter an app that explicitly references it.
 
-> Any Built-in Feature can be disabled and replaced by a custom Pluggable Feature — e.g. ship your own JWT or sanitization feature and turn off the built-in one.
+> To replace a Built-in Feature with your own, turn it off and register a module with a different `FeatureKey`. Two modules with the same key share one flag.
 
 ---
 

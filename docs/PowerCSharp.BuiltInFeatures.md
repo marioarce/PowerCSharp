@@ -1,6 +1,6 @@
 # PowerCSharp.BuiltInFeatures — API Reference
 
-> Bundle of lightweight ASP.NET Core capabilities. Each one is turned on or off in configuration via `PowerFeatures:<Key>:Enabled`. Any built-in can be disabled and replaced by a custom Pluggable Feature.
+> Bundle of lightweight ASP.NET Core capabilities. Each one is turned on or off in configuration via `PowerFeatures:<Key>:Enabled`. To use your own version of one, turn it off and register a module with a different `FeatureKey`.
 
 ---
 
@@ -23,7 +23,7 @@ Built-in Features (Group 1) are low-complexity ASP.NET Core / pipeline capabilit
 - Ship together in a single bundle package.
 - Carry **no third-party dependencies** — only ASP.NET Core framework references.
 - Are gated by **configuration flag only** (no package-reference gating).
-- Can each be **disabled and replaced** by a custom Pluggable Feature that provides the same `FeatureKey`.
+- Can each be **turned off and replaced** by your own feature module, registered with a different `FeatureKey`.
 
 ---
 
@@ -102,12 +102,13 @@ options.ScanAssemblies(typeof(CorsFeatureModule).Assembly);
 
 ## 5. Replacing a Built-in with a Custom Feature
 
-Disable the built-in via flag and register your own Pluggable Feature with the same `FeatureKey`:
+Leave the built-in off and register your own module with a **different** `FeatureKey`. The flag belongs to the key, so two modules with the same key are always on or off together.
 
 ```json
 {
   "PowerFeatures": {
-    "Cors": { "Enabled": false }
+    "Cors": { "Enabled": false },
+    "CustomCors": { "Enabled": true }
   }
 }
 ```
@@ -116,7 +117,7 @@ Disable the built-in via flag and register your own Pluggable Feature with the s
 // Your custom CORS module
 public class CustomCorsFeatureModule : IFeatureModule
 {
-    public string FeatureKey => "Cors";
+    public string FeatureKey => "CustomCors";
     public int Order => 10;
     // ...
 }
@@ -128,7 +129,7 @@ builder.Services.AddPowerFeatures(builder.Configuration, options =>
 });
 ```
 
-The built-in CORS module will be skipped (flag off); your custom module runs instead.
+The built-in CORS module stays inactive and your module runs instead. If you need no built-in at all, leave out `AddBuiltInFeatures()`.
 
 ---
 

@@ -20,7 +20,8 @@ narrowly scoped, heavily tested, and called out explicitly as `<risk>` in your r
 | Group 1 — Built-in | `PowerCSharp.BuiltInFeatures` | Configuration flag only | None isolated (framework/ASP.NET Core only) |
 | Group 2 — Pluggable | `PowerCSharp.Feature.<Name>[.Provider]` | Package reference **and** configuration flag | Isolated per package |
 
-Any Built-in Feature can be disabled and replaced by a custom Pluggable Feature. Do not add a
+To replace a Built-in Feature, turn it off and register a module with a different `FeatureKey` (two modules
+with the same key share one flag). Do not add a
 third-party dependency to `PowerCSharp.BuiltInFeatures` — that would violate the tier's contract;
 a feature needing one belongs in Group 2.
 
