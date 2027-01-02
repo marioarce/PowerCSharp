@@ -57,7 +57,7 @@ The Cache feature is packaged as a **family** to demonstrate the full framework:
 PowerCSharp.Feature.Cache.Abstractions  → contracts + NoOp floors (NO third-party deps, netstandard2.0 + net8.0)
 PowerCSharp.Feature.Cache               → module + options + AddCacheFeature (ASP.NET Core, net8.0)
 PowerCSharp.Feature.Cache.BitFaster     → BitFaster-backed implementation (isolates BitFaster.Caching)
-PowerCSharp.Feature.Cache.Disk          → disk-backed LRU implementation (no third-party deps)
+PowerCSharp.Feature.Cache.Disk          → disk-backed LRU implementation (third-party deps only through PowerCSharp.Extensions)
 ```
 
 ### 3.1 Contracts package — `PowerCSharp.Feature.Cache.Abstractions`
@@ -108,6 +108,8 @@ public sealed class CacheFeatureOptions : FeatureOptionsBase
 **Module** — supports BOTH auto-discovery and explicit registration:
 
 ```csharp
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using PowerCSharp.Feature.Cache.Abstractions;
 using PowerCSharp.Feature.Cache.Abstractions.NoOp;
 using PowerCSharp.Features.Abstractions;
@@ -119,21 +121,14 @@ public sealed class CacheFeatureModule : IFeatureModule
 
     public void ConfigureServices(IFeatureRegistrationContext context)
     {
-        // Bind + validate options
-        var options = context.Configuration
-            .GetSection($"PowerFeatures:{FeatureKey}")
-            .Get<CacheFeatureOptions>() ?? new CacheFeatureOptions();
+        context.Services.Configure<CacheFeatureOptions>(
+            context.Configuration.GetSection($"PowerFeatures:{FeatureKey}"));
 
-        // Layer 2 (flag off): register NoOp so dependents always resolve safely.
-        if (!context.Flags.IsEnabled(FeatureKey))
-        {
-            context.Services.AddSingleton<ICacheService, NoOpCacheService>();
-            context.Services.AddSingleton<IDiskCacheService, NoOpDiskCacheService>();
-            return;
-        }
-
-        // Concrete provider registration lives in the provider package (e.g. AddCacheBitFaster).
-        // The host calls it. This module only wires options and the NoOp floor.
+        // NoOp floor: always registered, with the flag on or off, so dependents always resolve.
+        // A provider package (e.g. AddCacheBitFaster) uses plain AddSingleton, which takes
+        // precedence over TryAddSingleton. The host makes that call.
+        context.Services.TryAddSingleton<ICacheService, NoOpCacheService>();
+        context.Services.TryAddSingleton<IDiskCacheService, NoOpDiskCacheService>();
     }
 
     public void ConfigurePipeline(IFeaturePipelineContext context) { /* no middleware */ }
@@ -148,7 +143,12 @@ using PowerCSharp.Feature.Cache;
 public static class CacheFeatureExtensions
 {
     public static IServiceCollection AddCacheFeature(this IServiceCollection services, IConfiguration configuration)
-        => services.Configure<CacheFeatureOptions>(configuration.GetSection("PowerFeatures:Cache"));
+    {
+        services.Configure<CacheFeatureOptions>(configuration.GetSection("PowerFeatures:Cache"));
+        services.TryAddSingleton<ICacheService, NoOpCacheService>();
+        services.TryAddSingleton<IDiskCacheService, NoOpDiskCacheService>();
+        return services;
+    }
 }
 ```
 
