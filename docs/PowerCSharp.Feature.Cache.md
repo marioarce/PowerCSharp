@@ -274,9 +274,9 @@ Implements `IDiskCacheService` with a local-disk LRU store.
 | **Target** | `net8.0` |
 | **Storage** | One JSON file per entry under `DirectoryPath`, plus one `index.json` |
 | **Eviction** | LRU eviction when `MaxEntries` is exceeded |
-| **Expiry** | `DefaultTtlSeconds` applies to every entry. The `ttl` argument of `GetOrCreate` is not used yet |
+| **Expiry** | `DefaultTtlSeconds` applies to every entry, unless you pass a `ttl` to `GetOrCreate` or `GetOrCreateAsync` |
 | **Writes** | Write to a temporary file, then rename |
-| **Locking** | Per key, inside one process. `EnableCrossProcessLocking` (off by default) does not coordinate separate processes yet, so do not share a directory between processes |
+| **Locking** | Per key, inside one process. Turn on `EnableCrossProcessLocking` (off by default) in every process that shares a directory on the same machine. It does not cover network shares or separate containers |
 | **Background cleanup** | A timer removes expired entries every `CleanupIntervalSeconds` |
 | **Manual cleanup** | `PurgeExpired()` and `EvictToLimit()` on `DiskCacheService` |
 
