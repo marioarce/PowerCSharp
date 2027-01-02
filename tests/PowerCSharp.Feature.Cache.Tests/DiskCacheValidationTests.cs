@@ -174,41 +174,24 @@ public class DiskCacheValidationTests
     }
 
     [Fact]
-    public void DiskCacheService_ReadOnly_Directory_Throws_UnauthorizedAccessException()
+    public void DiskCacheService_Directory_Below_A_File_Throws_IOException()
     {
-        // Create a temporary directory and make it read-only
-        var testDir = Path.Combine(Path.GetTempPath(), $"test-readonly-{Guid.NewGuid()}");
-        Directory.CreateDirectory(testDir);
-        
+        // Fails on every system, and for every user
+        var file = Path.GetTempFileName();
+
         try
         {
-            // Make directory read-only (this might not work on all systems, but we'll try)
-            var dirInfo = new DirectoryInfo(testDir);
-            dirInfo.Attributes |= FileAttributes.ReadOnly;
-
             var options = new PowerCSharp.Feature.Cache.Disk.DiskCacheFeatureOptions
             {
-                DirectoryPath = testDir
+                DirectoryPath = Path.Combine(file, "cache")
             };
-            var logger = CreateLogger();
 
-            // This should throw an exception due to write access issues
-            Assert.ThrowsAny<Exception>(() => 
-                new DiskCacheService(CreateOptions(options), logger));
+            Assert.ThrowsAny<IOException>(() =>
+                new DiskCacheService(CreateOptions(options), CreateLogger()));
         }
         finally
         {
-            // Cleanup - remove read-only attribute first
-            try
-            {
-                var dirInfo = new DirectoryInfo(testDir);
-                dirInfo.Attributes &= ~FileAttributes.ReadOnly;
-                Directory.Delete(testDir, recursive: true);
-            }
-            catch
-            {
-                // Best effort cleanup
-            }
+            File.Delete(file);
         }
     }
 
@@ -238,7 +221,7 @@ public class DiskCacheValidationTests
     }
 
     [Fact]
-    public void DiskCacheService_Very_Long_Path_Throws_ArgumentException()
+    public void DiskCacheService_Very_Long_Path_Throws()
     {
         // Create a path that's too long (use a reasonable length that should cause issues)
         var longPath = new string('a', 260); // Typical MAX_PATH limit is 260 characters
@@ -251,8 +234,8 @@ public class DiskCacheValidationTests
         var exception = Assert.ThrowsAny<Exception>(() => 
             new DiskCacheService(CreateOptions(options), logger));
 
-        // This could be ArgumentException or PathTooLongException depending on the system
-        Assert.True(exception is ArgumentException || exception is PathTooLongException);
+        // ArgumentException on Linux. Windows reports a folder name of this length as a plain IOException.
+        Assert.True(exception is ArgumentException or IOException, $"Unexpected exception: {exception}");
     }
 
     [Fact]

@@ -66,13 +66,38 @@ jobs:
         files: '**/coverage.cobertura.xml'
         fail_ci_if_error: false
 
+  # Only tests what behaves differently on Windows: mutexes, open files, and .NET Framework
+  windows-tests:
+    name: Windows Tests
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4.2.2
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v5.3.0
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
+
+    - name: Test the cache packages
+      run: dotnet test tests/PowerCSharp.Feature.Cache.Tests --configuration Release --blame-hang-timeout 3m
+
+    - name: Test the Compatibility package
+      if: ${{ !cancelled() }}
+      run: dotnet test PowerCSharp-Compatibility.sln --configuration Release --blame-hang-timeout 3m
+
   pack:
     name: Pack NuGet Packages
     runs-on: ubuntu-latest
-    needs: [build-and-test, update-version]
+    needs: [build-and-test, windows-tests, update-version]
     if: |
       always() &&
       needs.build-and-test.result == 'success' &&
+      needs.windows-tests.result == 'success' &&
       (needs.update-version.result == 'success' || needs.update-version.result == 'skipped') &&
       (
         github.event_name == 'workflow_dispatch' ||
