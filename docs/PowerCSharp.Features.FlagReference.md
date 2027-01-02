@@ -15,9 +15,7 @@ All feature flags live under the root section **`PowerFeatures`**. Each feature 
 
     "Cache": {
       "Enabled": true,
-      "Provider": "BitFaster",
-      "Capacity": 1000,
-      "Disk": { "Path": "./cache", "MaxSizeMb": 512 }
+      "Capacity": 1000
     },
 
     "Sitecore": {
@@ -52,13 +50,12 @@ ValueTask<FeatureFlagValue> GetValueAsync(string featureKey, CancellationToken c
 `FeatureFlagValue` provides typed accessors and reports the resolving source:
 
 ```csharp
-var provider = flags.GetValue("Cache").AsEnum<CacheProvider>();   // BitFaster
-var capacity = flags.GetValue("Cache").Property("Capacity").AsInt32();
-var source   = flags.GetValue("Cache").Source;                    // e.g. "appsettings"
+var enabled  = flags.GetValue("Cache").AsBoolean();
+var capacity = flags.GetValue("Cache:Capacity").AsInt32();        // 1000
+var source   = flags.GetValue("Cache").Source;                    // FeatureFlagSource.Configuration
 ```
 
 Use cases for non-boolean flags:
-- **Provider selection** — `Cache:Provider = BitFaster | Memory`.
 - **Multivariate config** — thresholds, capacities, sampling rates.
 - **Gradual rollout values** — variant strings interpreted by the feature.
 
@@ -91,7 +88,6 @@ Standard .NET double-underscore nesting under the `POWERFEATURES` root:
 | Config path | Environment variable |
 |---|---|
 | `PowerFeatures:Cache:Enabled` | `POWERFEATURES__CACHE__ENABLED` |
-| `PowerFeatures:Cache:Provider` | `POWERFEATURES__CACHE__PROVIDER` |
 | `PowerFeatures:Cache:Capacity` | `POWERFEATURES__CACHE__CAPACITY` |
 | `PowerFeatures:Diagnostics:Enabled` | `POWERFEATURES__DIAGNOSTICS__ENABLED` |
 
@@ -131,7 +127,7 @@ On `AddPowerFeatures`, the engine logs the resolved feature matrix:
 
 ```
 [PowerFeatures] Resolved 7 features:
-  Cache        tier=Pluggable enabled=true  source=appsettings provider=BitFaster
+  Cache        tier=Pluggable enabled=true  source=appsettings
   Sitecore     tier=Pluggable enabled=false source=default     (skipped)
   Cors         tier=BuiltIn   enabled=true  source=appsettings
   ...
@@ -149,7 +145,7 @@ Example response:
 ```json
 {
   "features": [
-    { "key": "Cache",    "tier": "Pluggable", "enabled": true,  "source": "appsettings", "noop": false, "variant": { "Provider": "BitFaster" } },
+    { "key": "Cache",    "tier": "Pluggable", "enabled": true,  "source": "appsettings", "noop": false },
     { "key": "Sitecore", "tier": "Pluggable", "enabled": false, "source": "default",     "noop": false },
     { "key": "Cors",     "tier": "BuiltIn",   "enabled": true,  "source": "appsettings", "noop": false }
   ]
@@ -165,7 +161,7 @@ Example response:
 | Turn a feature on/off | `PowerFeatures:<Key>:Enabled` |
 | Override in container/CI | `POWERFEATURES__<KEY>__ENABLED` |
 | Force in code/tests | `options.Override("<Key>", true)` |
-| Select a backend | variant property, e.g. `PowerFeatures:Cache:Provider` |
+| Choose a cache backend | register its provider package: `AddCacheBitFaster()` or `AddCacheDisk()` |
 | Read a flag in code | `IFeatureFlagProvider.IsEnabled / GetValue` |
 | Bind feature options | bind `PowerFeatures:<Key>` to `FeatureOptionsBase` subclass |
 | Secret/external-driven flag | register a custom `IFeatureFlagProvider` |

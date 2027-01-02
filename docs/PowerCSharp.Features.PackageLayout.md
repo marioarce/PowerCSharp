@@ -150,7 +150,7 @@ Entry points: AddPowerFeatures() / UsePowerFeatures().
 ```markdown
 # PowerCSharp.BuiltInFeatures
 
-Bundle of lightweight, runtime-flag-toggled ASP.NET Core capabilities: CORS, correlation
+Bundle of lightweight ASP.NET Core capabilities, turned on or off in configuration: CORS, correlation
 ID, exception handling, security headers, health checks, sanitization, JWT wiring.
 Toggle each via PowerFeatures:<Key>:Enabled. Any built-in can be disabled and replaced
 by a custom Pluggable Feature.
@@ -181,7 +181,7 @@ and a provider package (e.g. PowerCSharp.Feature.Cache.BitFaster) to choose a ba
 
 - **Package ID:** PowerCSharp.Feature.Cache
 - **Depends on:** PowerCSharp.Features.Abstractions + PowerCSharp.Feature.Cache.Abstractions
-- **Flag:** PowerFeatures:Cache (Enabled, Provider, Capacity, Disk)
+- **Flag:** PowerFeatures:Cache (Enabled, Capacity)
 - See: docs/PowerCSharp.Features.Authoring-Guide.md
 ```
 
@@ -194,7 +194,7 @@ this dependency is isolated here and never enters apps that don't reference this
 
 - **Package ID:** PowerCSharp.Feature.Cache.BitFaster
 - **Depends on:** PowerCSharp.Feature.Cache.Abstractions + BitFaster.Caching
-- **Activate:** PowerFeatures:Cache:Provider = BitFaster
+- **Activate:** call services.AddCacheBitFaster(configuration)
 ```
 
 ### `PowerCSharp.Feature.Cache.Disk/README.md`
@@ -206,7 +206,7 @@ and net8.0; no third-party dependencies beyond framework packages.
 
 - **Package ID:** PowerCSharp.Feature.Cache.Disk
 - **Depends on:** PowerCSharp.Feature.Cache.Abstractions
-- **Activate:** call services.AddCacheDisk(configuration) or set PowerFeatures:Cache:Provider = Disk
+- **Activate:** call services.AddCacheDisk(configuration)
 ```
 
 ---

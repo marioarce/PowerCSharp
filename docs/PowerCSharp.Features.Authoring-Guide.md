@@ -12,7 +12,7 @@ Use this decision tree before writing anything.
 Does the feature pull a third-party library OR carry significant/complex implementation?
         │
         ├── No  → Built-in Feature (Group 1)
-        │         Lives in PowerCSharp.BuiltInFeatures. Runtime-flag toggled only.
+        │         Lives in PowerCSharp.BuiltInFeatures. Turned on or off in configuration.
         │
         └── Yes → Pluggable Feature (Group 2)
                   Its own package (or family). Two-layer gated (package + flag).
@@ -70,19 +70,20 @@ PowerCSharp.Feature.Cache.Disk          → disk-backed LRU implementation (no t
 - `PowerCSharp.Feature.Cache.Abstractions.Enums` — `CacheProvider`, `CacheResultReason`, `CacheEntryPriority`.
 - `PowerCSharp.Feature.Cache.Abstractions.NoOp` — `NoOpCacheService`, `NoOpDiskCacheService`.
 
-**Contracts** (modeled on the source project's `Infrastructure/Services/Cache/*`):
+**Contracts** (shortened, see [`PowerCSharp.Feature.Cache.md`](PowerCSharp.Feature.Cache.md) for every member):
 
 ```csharp
 using PowerCSharp.Feature.Cache.Abstractions;
 
-public interface ICacheService
+public interface ICacheService : ICacheStore
 {
-    bool TryGet<T>(string key, out T value);
-    void Set<T>(string key, T value, TimeSpan? ttl = null);
-    void Remove(string key);
+    bool TryGet<T>(string key, out T value, CancellationToken ct = default);
+    Task<T?> GetAsync<T>(string key, CancellationToken ct = default);
+    Task<CacheResult<T>> GetWithResultAsync<T>(string key, CancellationToken ct = default);
+    void Set<T>(string key, T value, TimeSpan? ttl = null, CancellationToken ct = default);
 }
 
-public interface IDiskCacheService
+public interface IDiskCacheService : ICacheStore
 {
     ValueTask<T?> GetAsync<T>(string key, CancellationToken ct = default);
     ValueTask SetAsync<T>(string key, T value, CancellationToken ct = default);
@@ -93,16 +94,11 @@ public interface IDiskCacheService
 
 ```csharp
 using PowerCSharp.Feature.Cache;
-using PowerCSharp.Feature.Cache.Abstractions.Enums;
 
 public sealed class CacheFeatureOptions : FeatureOptionsBase
 {
-    public CacheProvider Provider { get; set; } = CacheProvider.None; // variant flag drives selection
     public int Capacity { get; set; } = 1000;
 }
-
-// Defined in PowerCSharp.Feature.Cache.Abstractions.Enums
-public enum CacheProvider { None, BitFaster, Disk, Memory }
 ```
 
 ### 3.2 Module package — `PowerCSharp.Feature.Cache`
@@ -136,9 +132,8 @@ public sealed class CacheFeatureModule : IFeatureModule
             return;
         }
 
-        // Provider selection via the variant flag/option.
-        // NOTE: concrete provider registration lives in the provider package
-        //       (e.g. AddCacheBitFaster). This module only wires options and the NoOp floor.
+        // Concrete provider registration lives in the provider package (e.g. AddCacheBitFaster).
+        // The host calls it. This module only wires options and the NoOp floor.
     }
 
     public void ConfigurePipeline(IFeaturePipelineContext context) { /* no middleware */ }
@@ -167,13 +162,11 @@ using PowerCSharp.Feature.Cache.BitFaster;
 
 public static class CacheBitFasterExtensions
 {
-    // Called by the host when it chooses the BitFaster provider, or by the module
-    // when Provider == BitFaster. BitFaster types are ONLY referenced here.
+    // Called by the host when it chooses the BitFaster provider.
+    // BitFaster types are ONLY referenced here.
     public static IServiceCollection AddCacheBitFaster(this IServiceCollection services, IConfiguration configuration)
     {
-        var options = configuration.GetSection("PowerFeatures:Cache").Get<CacheFeatureOptions>()!;
-
-        services.AddLru<string, object>(b => b.WithCapacity(options.Capacity).Build());
+        services.Configure<BitFasterCacheOptions>(configuration.GetSection("PowerFeatures:Cache"));
         services.AddSingleton<ICacheService, BitFasterCacheService>();
         return services;
     }
@@ -187,8 +180,8 @@ public static class CacheBitFasterExtensions
 | Mechanism | How |
 |---|---|
 | **Layer 1 isolation** | Don't reference `.BitFaster` → `BitFaster.Caching` absent from the dependency tree. |
-| **Layer 2 flag** | Reference it but flag off → `NoOp*` registered (mirrors source `NoOpDiskCacheService`). |
-| **Non-boolean flag** | `Provider` variant (`BitFaster`/`Disk`/`Memory`) selects the implementation. |
+| **NoOp floor** | Reference it but don't register a provider → `NoOp*` stays registered. |
+| **Non-boolean flag** | `Capacity` is read from the same configuration section as the on/off flag. |
 | **Swappable backend** | A future `PowerCSharp.Feature.Cache.Memory` drops in without touching contracts. |
 | **Hybrid registration** | `CacheFeatureModule` (auto) + `AddCacheFeature`/`AddCacheBitFaster`/`AddCacheDisk` (explicit). |
 
@@ -247,7 +240,7 @@ Because dependency isolation is the headline benefit, prove it:
 1. In the `PowerCSharp.CleanArchitecture` template (or a scratch consumer), reference **only** `PowerCSharp.Feature.Cache` + `PowerCSharp.Feature.Cache.Abstractions` (not `.BitFaster`).
 2. Build and inspect the dependency tree (`dotnet list package --include-transitive`).
 3. Confirm `BitFaster.Caching` is **absent**.
-4. Add `PowerCSharp.Feature.Cache.BitFaster`, rebuild, confirm it now appears — and that toggling the flag off swaps in the NoOp at runtime.
+4. Add `PowerCSharp.Feature.Cache.BitFaster`, rebuild, confirm it now appears — and that toggling the flag off swaps in the NoOp after a restart, when the host registers the provider only if the flag is on.
 5. (Optional) Prove providers can be used without the ASP.NET Core module: reference only `PowerCSharp.Feature.Cache.Abstractions` + `PowerCSharp.Feature.Cache.BitFaster` in a console app and confirm `PowerCSharp.Feature.Cache` (and `Microsoft.AspNetCore.App`) is **not** required.
 
 ---
