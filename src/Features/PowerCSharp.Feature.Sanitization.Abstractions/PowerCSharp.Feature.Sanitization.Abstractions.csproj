@@ -10,7 +10,9 @@
     <PackageId>PowerCSharp.Feature.Sanitization.Abstractions</PackageId>
     <PackageVersion>$(PowerCSharpFeatureSanitizationVersion)</PackageVersion>
     <Title>PowerCSharp Sanitization Feature - Abstractions</Title>
-    <Description>Framework-agnostic sanitization engine and contracts for the PowerCSharp Sanitization feature: log-injection (CWE-117), file-path traversal (CWE-22), sensitive-data (CWE-200), and regex-injection/ReDoS (CWE-400/730) sanitization, plus the NoOp safe-off implementation. Targets netstandard2.0 and net8.0. No ASP.NET Core dependency.</Description>
+    <Description>Cleans input for logs, file paths and regular expressions. Covers log injection (CWE-117), path traversal (CWE-22), sensitive data (CWE-200) and regex injection (CWE-400/730). Includes the NoOp default. Targets netstandard2.0 and net8.0. No ASP.NET Core dependency.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>PowerCSharp.Feature.Sanitization.Abstractions.png</PackageIcon>
     <PackageTags>csharp;dotnet;features;feature-flags;security;sanitization;abstractions;clean-architecture</PackageTags>
   </PropertyGroup>
 
@@ -19,6 +21,11 @@
     <!-- Needed for JsonEncode control-character strategy; System.Text.Json ships in the net8.0
          shared framework but is not part of the netstandard2.0 contract (matches PowerCSharp.Helpers). -->
     <PackageReference Include="System.Text.Json" Version="10.0.8" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\..\docs\images\nuget\PowerCSharp.Feature.Sanitization.Abstractions.png" Pack="true" PackagePath="\" />
   </ItemGroup>
 
 </Project>
