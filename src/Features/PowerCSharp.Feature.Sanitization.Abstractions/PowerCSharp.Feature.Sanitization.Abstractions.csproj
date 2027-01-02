@@ -20,7 +20,7 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.0" />
     <!-- Needed for JsonEncode control-character strategy; System.Text.Json ships in the net8.0
          shared framework but is not part of the netstandard2.0 contract (matches PowerCSharp.Helpers). -->
-    <PackageReference Include="System.Text.Json" Version="10.0.8" />
+    <PackageReference Include="System.Text.Json" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>
