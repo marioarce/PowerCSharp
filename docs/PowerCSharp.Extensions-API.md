@@ -157,40 +157,13 @@ Uri withParam = uri.AddParameter("search", "test");
 // Result: https://example.com?search=test
 ```
 
-### HttpRequestMessageExtensions
+### HttpRequestMessage
 
-#### Clone
-
-Creates a deep clone of the HttpRequestMessage including headers, content, and properties.
-
-```csharp
-public static HttpRequestMessage Clone(this HttpRequestMessage original)
-```
-
-#### CloneAsync
-
-Creates a deep clone of the HttpRequestMessage asynchronously.
-
-```csharp
-public static Task<HttpRequestMessage> CloneAsync(this HttpRequestMessage original, CancellationToken cancellationToken = default)
-```
-
-**Parameters:**
-- `original`: The original HttpRequestMessage to clone
-- `cancellationToken`: A cancellation token to cancel the operation
-
-**Returns:** A new HttpRequestMessage instance with all headers, content, and properties copied
-
-**Example:**
-```csharp
-using var request = new HttpRequestMessage(HttpMethod.Get, "https://api.example.com");
-var clonedRequest = request.Clone();
-var clonedAsync = await request.CloneAsync();
-```
+`Clone` and `CloneAsync` are in the `PowerCSharp.Compatibility` package, for .NET Framework. See [PowerCSharp.Compatibility](PowerCSharp.Compatibility.md).
 
 ## JSON & XML
 
-### JsonExtensions
+### JsonElementExtensions
 
 #### Get (string)
 
@@ -221,8 +194,6 @@ JsonElement element = JsonDocument.Parse("{\"name\":\"John\"}").RootElement;
 var name = element.Get("name"); // JsonElement with value "John"
 ```
 
-### JsonElementExtensions
-
 #### TryGetPropertyCaseInsensitive
 
 Looks for a property with the specified name using case-insensitive comparison.
@@ -240,6 +211,7 @@ public static bool TryGetPropertyCaseInsensitive(this JsonElement element, strin
 
 **Example:**
 ```csharp
+JsonElement element = JsonDocument.Parse("{\"name\":\"John\"}").RootElement;
 bool found = element.TryGetPropertyCaseInsensitive("NAME", out var value);
 ```
 
@@ -298,22 +270,22 @@ string orderExpression = "Name DESC, Age ASC";
 var orderDelegates = orderExpression.GetOrderDelegates<Person>();
 ```
 
-### IEnumerableExtensions
+### DynamicEnumerableExtensions
 
-#### Filter<TSource>
+#### FilterDynamic<TSource>
 
 Filters a sequence of values based on a dynamic filter provider.
 
 ```csharp
-public static IEnumerable<TSource> Filter<TSource>(this IEnumerable<TSource> source, IDynamicFilterProvider<TSource>? filterProvider)
+public static IEnumerable<TSource>? FilterDynamic<TSource>(this IEnumerable<TSource> source, IDynamicFilterProvider<TSource>? filterProvider)
 ```
 
-#### Order<TSource>
+#### OrderDynamic<TSource>
 
 Sorts the elements of a sequence in ascending or descending order based on a dynamic order provider.
 
 ```csharp
-public static IEnumerable<TSource> Order<TSource>(this IEnumerable<TSource> source, IDynamicOrderProvider<TSource>? orderProvider)
+public static IEnumerable<TSource>? OrderDynamic<TSource>(this IEnumerable<TSource> source, IDynamicOrderProvider<TSource>? orderProvider)
 ```
 
 **Parameters:**
@@ -325,10 +297,12 @@ public static IEnumerable<TSource> Order<TSource>(this IEnumerable<TSource> sour
 
 **Example:**
 ```csharp
+// PowerCSharp.Core has only the interfaces. Write the two providers yourself,
+// for example as shown in PowerCSharp.Core.md
 var filterProvider = new DynamicFilterProvider<Person>();
 var orderProvider = new DynamicOrderProvider<Person>();
-var filtered = people.Filter(filterProvider);
-var ordered = people.Order(orderProvider);
+var filtered = people.FilterDynamic(filterProvider);
+var ordered = people.OrderDynamic(orderProvider);
 ```
 
 ## Objects & Types
@@ -485,7 +459,7 @@ public static string? FirstCharToLowerCase(this string? input)
 Converts the string to camel case format.
 
 ```csharp
-public static string ToCamelCase(this string input)
+public static string? ToCamelCase(this string input)
 ```
 
 #### NormalizeKey
@@ -493,7 +467,7 @@ public static string ToCamelCase(this string input)
 Normalizes a string to be a valid JSON key.
 
 ```csharp
-public static string NormalizeKey(this string input)
+public static string? NormalizeKey(this string input)
 ```
 
 #### AsAscii
@@ -515,7 +489,7 @@ public static bool IsValidUrl(this string input)
 **Example:**
 ```csharp
 string camel = "HelloWorld".ToCamelCase(); // "helloWorld"
-string firstLower = text.FirstCharToLowerCase(); // "hello world"
+string firstLower = "Hello world".FirstCharToLowerCase(); // "hello world"
 string normalized = "User Name".NormalizeKey(); // "userName"
 bool isValid = "https://example.com".IsValidUrl(); // true
 ```

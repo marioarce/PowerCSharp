@@ -35,25 +35,24 @@ dotnet add package PowerCSharp.Helpers
 
 ### 🔐 CryptoHelper
 
-Secure cryptographic operations for hashing and random string generation.
+Computes hashes and generates random strings.
 
 #### Key Features
-- **SHA256 hashing** for secure data integrity
+- **SHA256 hashing** for checksums and data integrity
 - **MD5 hashing** for legacy compatibility
-- **Cryptographically secure random string generation**
+- **Random strings** for test data and names. They can be predicted, so do not use them for secrets
 - **Thread-safe operations**
 
 ```csharp
 using PowerCSharp.Helpers;
 
 // SHA256 hashing
-string password = "mySecurePassword123";
-string sha256Hash = CryptoHelper.ComputeSHA256(password);
-// Output: "ym7lQSBGVTPTZ7TKxc0vEu51I0IlEw3YlHDeVGq5ykY="
+string text = "test data";
+string sha256Hash = CryptoHelper.ComputeSHA256(text);
+// Output: "kW8AJ6V1B0znKjMXd8NHjWUT94alkb2JLaGld78jNfk="
 
 // MD5 hashing (for legacy systems)
-string data = "test data";
-string md5Hash = CryptoHelper.ComputeMD5(data);
+string md5Hash = CryptoHelper.ComputeMD5(text);
 // Output: "eb733a00c0c9d336e65691a37ab54293"
 
 // Random string generation
@@ -61,40 +60,16 @@ string randomString = CryptoHelper.GenerateRandomString(16);
 // Output: "Kj8mN2pQ5rT9wX1z" (16 characters, alphanumeric)
 ```
 
-#### Security Best Practices
+#### What not to use it for
+
+- **Passwords:** SHA256 and MD5 are too fast. Use `Rfc2898DeriveBytes` or the ASP.NET Core `PasswordHasher<TUser>`.
+- **Tokens, keys, and reset codes:** `GenerateRandomString` uses `System.Random`. Use `System.Security.Cryptography.RandomNumberGenerator`.
+
+#### Checking files
 
 ```csharp
 using PowerCSharp.Helpers;
 using System.Text.Json;
-
-public class SecurePasswordManager
-{
-    private readonly string _pepper;
-    
-    public SecurePasswordManager()
-    {
-        // Generate a server-wide pepper (store this securely)
-        _pepper = CryptoHelper.GenerateRandomString(32);
-    }
-    
-    public string HashPassword(string password, string salt)
-    {
-        // Combine password with salt and pepper
-        string combined = $"{password}{salt}{_pepper}";
-        return CryptoHelper.ComputeSHA256(combined);
-    }
-    
-    public bool VerifyPassword(string password, string salt, string hash)
-    {
-        string computedHash = HashPassword(password, salt);
-        return computedHash.Equals(hash, StringComparison.OrdinalIgnoreCase);
-    }
-    
-    public string GenerateSecureToken()
-    {
-        return CryptoHelper.GenerateRandomString(64);
-    }
-}
 
 public class DataIntegrityChecker
 {
@@ -352,8 +327,9 @@ public class SecureApiService
     
     public string GenerateRequestSignature(string endpoint, string timestamp, string payload)
     {
-        string toSign = $"{endpoint}{timestamp}{payload}{_apiSecret}";
-        return CryptoHelper.ComputeSHA256(toSign);
+        byte[] key = Encoding.UTF8.GetBytes(_apiSecret);
+        byte[] toSign = Encoding.UTF8.GetBytes($"{endpoint}\n{timestamp}\n{payload}");
+        return Convert.ToBase64String(HMACSHA256.HashData(key, toSign));
     }
     
     public async Task<T?> MakeSecureRequest<T>(string endpoint, object data)

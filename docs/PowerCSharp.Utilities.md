@@ -24,14 +24,16 @@ PowerCSharp.Utilities provides essential utility classes and helper methods for 
 
 ```
 PowerCSharp.Utilities/
-├── FileHelper.cs
-├── MathHelper.cs
-└── (future utilities)
+├── AssertionUtility.cs
+├── FileUtility.cs
+├── MathUtility.cs
+├── StreamUtility.cs
+└── ValidationUtility.cs
 ```
 
 ## Class Documentation
 
-### FileHelper
+### FileUtility
 
 Provides safe and reliable file operations with automatic error handling and directory management.
 
@@ -69,7 +71,7 @@ public static string SafeReadAllText(string path)
 
 ```csharp
 // Basic usage
-string config = FileHelper.SafeReadAllText("config.json");
+string config = FileUtility.SafeReadAllText("config.json");
 if (!string.IsNullOrEmpty(config))
 {
     // Process configuration
@@ -80,7 +82,7 @@ public class ConfigLoader
 {
     public T LoadConfig<T>(string filePath) where T : new()
     {
-        string json = FileHelper.SafeReadAllText(filePath);
+        string json = FileUtility.SafeReadAllText(filePath);
         
         if (string.IsNullOrEmpty(json))
         {
@@ -118,7 +120,7 @@ public static bool SafeWriteAllText(string path, string content)
 
 ```csharp
 // Basic usage
-bool success = FileHelper.SafeWriteAllText("logs/app.log", "Application started");
+bool success = FileUtility.SafeWriteAllText("logs/app.log", "Application started");
 if (success)
 {
     Console.WriteLine("Log written successfully");
@@ -140,7 +142,7 @@ public class FileLogger
         string logEntry = $"[{timestamp}] ERROR: {message}\n{exception}";
         
         string logFile = Path.Combine(_logDirectory, $"error_{DateTime.Now:yyyyMMdd}.log");
-        bool success = FileHelper.SafeWriteAllText(logFile, logEntry + Environment.NewLine, append: true);
+        bool success = FileUtility.SafeWriteAllText(logFile, FileUtility.SafeReadAllText(logFile) + logEntry + Environment.NewLine);
         
         if (!success)
         {
@@ -168,7 +170,7 @@ public static string GetFileSize(long bytes)
 ```csharp
 // Basic usage
 long fileSize = new FileInfo("document.pdf").Length;
-string readableSize = FileHelper.GetFileSize(fileSize);
+string readableSize = FileUtility.GetFileSize(fileSize);
 Console.WriteLine($"File size: {readableSize}"); // Output: "File size: 2.3 MB"
 
 // In a file browser
@@ -181,7 +183,7 @@ public class FileBrowser
         
         foreach (var file in files)
         {
-            string size = FileHelper.GetFileSize(file.Length);
+            string size = FileUtility.GetFileSize(file.Length);
             Console.WriteLine($"{file.Name,-30} {size,10}");
         }
     }
@@ -206,7 +208,7 @@ public class ConfigurationManager
     
     private void LoadConfiguration()
     {
-        string content = FileHelper.SafeReadAllText(_configPath);
+        string content = FileUtility.SafeReadAllText(_configPath);
         
         if (string.IsNullOrEmpty(content))
         {
@@ -229,7 +231,7 @@ public class ConfigurationManager
     public void SaveConfiguration()
     {
         string json = JsonSerializer.Serialize(_settings, new JsonSerializerOptions { WriteIndented = true });
-        bool success = FileHelper.SafeWriteAllText(_configPath, json);
+        bool success = FileUtility.SafeWriteAllText(_configPath, json);
         
         if (!success)
         {
@@ -282,7 +284,7 @@ public class LogFileManager
             }
         }
         
-        bool success = FileHelper.SafeWriteAllText(logFile, logEntry + Environment.NewLine, append: true);
+        bool success = FileUtility.SafeWriteAllText(logFile, FileUtility.SafeReadAllText(logFile) + logEntry + Environment.NewLine);
         
         if (!success)
         {
@@ -293,7 +295,7 @@ public class LogFileManager
     private void ArchiveLogFile(string logFile)
     {
         string archiveFile = logFile.Replace(".log", $"_{DateTime.Now:HHmmss}.log");
-        bool success = FileHelper.SafeWriteAllText(archiveFile, FileHelper.SafeReadAllText(logFile));
+        bool success = FileUtility.SafeWriteAllText(archiveFile, FileUtility.SafeReadAllText(logFile));
         
         if (success)
         {
@@ -306,12 +308,12 @@ public class LogFileManager
         var directory = new DirectoryInfo(_logDirectory);
         long totalSize = directory.GetFiles("*.log", SearchOption.AllDirectories)
                                 .Sum(f => f.Length);
-        return FileHelper.GetFileSize(totalSize);
+        return FileUtility.GetFileSize(totalSize);
     }
 }
 ```
 
-### MathHelper
+### MathUtility
 
 Provides mathematical operations and utilities for common calculations with built-in safety checks.
 
@@ -344,8 +346,8 @@ public static T Clamp<T>(T value, T min, T max) where T : IComparable<T>
 
 ```csharp
 // Basic usage
-int clampedValue = MathHelper.Clamp(150, 0, 100); // Returns 100
-double clampedDouble = MathHelper.Clamp(-5.5, 0.0, 10.0); // Returns 0.0
+int clampedValue = MathUtility.Clamp(150, 0, 100); // Returns 100
+double clampedDouble = MathUtility.Clamp(-5.5, 0.0, 10.0); // Returns 0.0
 
 // In a data processing system
 public class DataProcessor
@@ -353,13 +355,13 @@ public class DataProcessor
     public double ProcessTemperature(double celsius)
     {
         // Clamp temperature to valid sensor range
-        return MathHelper.Clamp(celsius, -40.0, 125.0);
+        return MathUtility.Clamp(celsius, -40.0, 125.0);
     }
     
     public int ProcessScore(int rawScore)
     {
         // Clamp score to 0-100 range
-        return MathHelper.Clamp(rawScore, 0, 100);
+        return MathUtility.Clamp(rawScore, 0, 100);
     }
 }
 ```
@@ -383,25 +385,25 @@ public static bool IsInRange<T>(T value, T min, T max) where T : IComparable<T>
 
 ```csharp
 // Basic usage
-bool inRange = MathHelper.IsInRange(75, 0, 100); // Returns true
-bool outOfRange = MathHelper.IsInRange(150, 0, 100); // Returns false
+bool inRange = MathUtility.IsInRange(75, 0, 100); // Returns true
+bool outOfRange = MathUtility.IsInRange(150, 0, 100); // Returns false
 
 // In a validation system
 public class InputValidator
 {
     public bool ValidateAge(int age)
     {
-        return MathHelper.IsInRange(age, 0, 120);
+        return MathUtility.IsInRange(age, 0, 120);
     }
     
     public bool ValidatePercentage(double percentage)
     {
-        return MathHelper.IsInRange(percentage, 0.0, 100.0);
+        return MathUtility.IsInRange(percentage, 0.0, 100.0);
     }
     
     public bool ValidateTemperature(double temperature)
     {
-        return MathHelper.IsInRange(temperature, -273.15, 1000.0);
+        return MathUtility.IsInRange(temperature, -273.15, 1000.0);
     }
 }
 ```
@@ -424,8 +426,8 @@ public static double Percentage(double part, double total)
 
 ```csharp
 // Basic usage
-double percentage = MathHelper.Percentage(25, 100); // Returns 25.0
-double safePercentage = MathHelper.Percentage(25, 0); // Returns 0.0 (no division by zero)
+double percentage = MathUtility.Percentage(25, 100); // Returns 25.0
+double safePercentage = MathUtility.Percentage(25, 0); // Returns 0.0 (no division by zero)
 
 // In a reporting system
 public class ReportGenerator
@@ -436,8 +438,8 @@ public class ReportGenerator
         public double OnlineSales { get; set; }
         public double RetailSales { get; set; }
         
-        public double OnlinePercentage => MathHelper.Percentage(OnlineSales, TotalSales);
-        public double RetailPercentage => MathHelper.Percentage(RetailSales, TotalSales);
+        public double OnlinePercentage => MathUtility.Percentage(OnlineSales, TotalSales);
+        public double RetailPercentage => MathUtility.Percentage(RetailSales, TotalSales);
     }
     
     public SalesReport GenerateReport(IEnumerable<Sale> sales)
@@ -476,15 +478,15 @@ public static double ToDegrees(double radians)
 
 ```csharp
 // Basic usage
-double radians = MathHelper.ToRadians(180); // Returns π (3.14159...)
-double degrees = MathHelper.ToDegrees(Math.PI); // Returns 180.0
+double radians = MathUtility.ToRadians(180); // Returns π (3.14159...)
+double degrees = MathUtility.ToDegrees(Math.PI); // Returns 180.0
 
 // In a graphics system
 public class GeometryHelper
 {
     public double CalculateDistance(double x1, double y1, double x2, double y2, double angleDegrees)
     {
-        double angleRadians = MathHelper.ToRadians(angleDegrees);
+        double angleRadians = MathUtility.ToRadians(angleDegrees);
         double dx = x2 - x1;
         double dy = y2 - y1;
         return Math.Sqrt(dx * dx + dy * dy) * Math.Cos(angleRadians);
@@ -492,7 +494,7 @@ public class GeometryHelper
     
     public double RotatePoint(double pointX, double pointY, double centerX, double centerY, double angleDegrees)
     {
-        double angleRadians = MathHelper.ToRadians(angleDegrees);
+        double angleRadians = MathUtility.ToRadians(angleDegrees);
         double cosAngle = Math.Cos(angleRadians);
         double sinAngle = Math.Sin(angleRadians);
         
@@ -502,7 +504,7 @@ public class GeometryHelper
         double rotatedX = translatedX * cosAngle - translatedY * sinAngle;
         double rotatedY = translatedX * sinAngle + translatedY * cosAngle;
         
-        return MathHelper.ToDegrees(Math.Atan2(rotatedY, rotatedX));
+        return MathUtility.ToDegrees(Math.Atan2(rotatedY, rotatedX));
     }
 }
 ```
@@ -520,8 +522,8 @@ public static bool IsOdd(int number)
 
 ```csharp
 // Basic usage
-bool isEven = MathHelper.IsEven(4); // Returns true
-bool isOdd = MathHelper.IsOdd(3); // Returns true
+bool isEven = MathUtility.IsEven(4); // Returns true
+bool isOdd = MathUtility.IsOdd(3); // Returns true
 
 // In a scheduling system
 public class TaskScheduler
@@ -530,7 +532,7 @@ public class TaskScheduler
     {
         int taskCount = tasks.Count();
         
-        if (MathHelper.IsEven(taskCount))
+        if (MathUtility.IsEven(taskCount))
         {
             Console.WriteLine("Even number of tasks - can be perfectly balanced");
         }
@@ -545,7 +547,7 @@ public class TaskScheduler
         var taskList = tasks.ToList();
         int tasksPerWorker = taskList.Count / workerCount;
         
-        if (MathHelper.IsOdd(taskList.Count))
+        if (MathUtility.IsOdd(taskList.Count))
         {
             Console.WriteLine("One worker will receive an extra task");
         }
@@ -606,7 +608,7 @@ public class StatisticalAnalyzer
     {
         int count = sortedValues.Count;
         
-        if (MathHelper.IsEven(count))
+        if (MathUtility.IsEven(count))
         {
             return (sortedValues[count / 2 - 1] + sortedValues[count / 2]) / 2.0;
         }
@@ -634,7 +636,7 @@ public class StatisticalAnalyzer
         return values.Select(value =>
         {
             double normalized = (value - stats.Min) / range;
-            return MathHelper.Clamp(normalized * (newMax - newMin) + newMin, newMin, newMax);
+            return MathUtility.Clamp(normalized * (newMax - newMin) + newMin, newMin, newMax);
         }).ToList();
     }
     
@@ -667,7 +669,7 @@ public class DataQualityChecker
         public int ValidRecords { get; set; }
         public int InvalidRecords { get; set; }
         public List<string> Issues { get; set; } = new List<string>();
-        public double ValidityPercentage => MathHelper.Percentage(ValidRecords, TotalRecords);
+        public double ValidityPercentage => MathUtility.Percentage(ValidRecords, TotalRecords);
     }
     
     public QualityReport CheckDataQuality(IEnumerable<DataRecord> records)
@@ -698,19 +700,19 @@ public class DataQualityChecker
     private bool ValidateRecord(DataRecord record)
     {
         // Check if age is within reasonable range
-        if (!MathHelper.IsInRange(record.Age, 0, 120))
+        if (!MathUtility.IsInRange(record.Age, 0, 120))
         {
             return false;
         }
         
         // Check if score is within 0-100 range
-        if (!MathHelper.IsInRange(record.Score, 0, 100))
+        if (!MathUtility.IsInRange(record.Score, 0, 100))
         {
             return false;
         }
         
         // Check if percentage values are valid
-        if (!MathHelper.IsInRange(record.CompletionPercentage, 0.0, 100.0))
+        if (!MathUtility.IsInRange(record.CompletionPercentage, 0.0, 100.0))
         {
             return false;
         }
@@ -724,9 +726,9 @@ public class DataQualityChecker
         {
             Id = record.Id,
             Name = record.Name,
-            Age = MathHelper.Clamp(record.Age, 0, 120),
-            Score = MathHelper.Clamp(record.Score, 0, 100),
-            CompletionPercentage = MathHelper.Clamp(record.CompletionPercentage, 0.0, 100.0)
+            Age = MathUtility.Clamp(record.Age, 0, 120),
+            Score = MathUtility.Clamp(record.Score, 0, 100),
+            CompletionPercentage = MathUtility.Clamp(record.CompletionPercentage, 0.0, 100.0)
         };
     }
 }
@@ -741,16 +743,39 @@ public class DataRecord
 }
 ```
 
+### ValidationUtility
+
+Checks common text formats. All methods accept `null` and return `false` for it.
+
+```csharp
+public static bool IsValidEmail(string? email)
+public static bool IsNumeric(string? value)
+public static bool IsValidUrl(string? url)
+```
+
+**Examples**:
+
+```csharp
+bool isEmail = ValidationUtility.IsValidEmail("user@example.com"); // true
+bool isNumber = ValidationUtility.IsNumeric("12345"); // true, digits only
+bool isUrl = ValidationUtility.IsValidUrl("https://example.com"); // true
+```
+
+### StreamUtility and AssertionUtility
+
+- `StreamUtility.DisposeStreams` disposes a list of streams.
+- `AssertionUtility` checks arguments and conditions, for example `AssertionUtility.ArgumentNotNull(value, nameof(value))`, and throws if a check fails.
+
 ## Performance Considerations
 
-### FileHelper Performance
+### FileUtility Performance
 
 1. **Buffer Size**: For large files, consider using buffered operations
 2. **Async Operations**: Use async versions for I/O-bound operations
 3. **File Caching**: Cache frequently accessed configuration files
 4. **Directory Monitoring**: Use FileSystemWatcher for real-time updates
 
-### MathHelper Performance
+### MathUtility Performance
 
 1. **Avoid Repeated Calculations**: Cache expensive computations
 2. **Use Appropriate Types**: Use float for precision-critical operations
@@ -761,7 +786,7 @@ public class DataRecord
 
 ### Error Handling
 
-1. **Always Check Return Values**: FileHelper methods return success/failure indicators
+1. **Always Check Return Values**: FileUtility methods return success/failure indicators
 2. **Log Failures**: Log failed operations for debugging
 3. **Provide Fallbacks**: Have default values for failed operations
 4. **Validate Inputs**: Validate parameters before calling utility methods
@@ -776,7 +801,7 @@ public class DataRecord
 ## Version History
 
 ### v0.1.0
-- Initial release with FileHelper and MathHelper
+- Initial release with FileUtility and MathUtility
 - Comprehensive error handling and safety checks
 - Human-readable file size formatting
 - Mathematical utilities with zero-division protection
@@ -786,14 +811,13 @@ public class DataRecord
 
 ### Planned Utilities
 
-- **ValidationHelper**: Common validation patterns and rules
 - **CompressionHelper**: File compression and decompression
 - **EncryptionHelper**: Data encryption and decryption utilities
 - **NetworkHelper**: Network-related utilities and helpers
 
 ### Planned Features
 
-- **Async File Operations**: Async versions of FileHelper methods
+- **Async File Operations**: Async versions of FileUtility methods
 - **Streaming Operations**: Large file processing with streaming
 - **Advanced Math**: Statistical functions and matrix operations
 - **Caching**: Built-in caching for frequently accessed data

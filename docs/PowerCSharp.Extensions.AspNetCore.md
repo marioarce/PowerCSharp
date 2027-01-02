@@ -2,7 +2,7 @@
 
 ## Overview
 
-PowerCSharp.Extensions.AspNetCore provides ASP.NET Core specific extension methods that require ASP.NET Core dependencies. This package focuses on configuration management, web utilities, and HTTP operations that are specifically designed for modern ASP.NET Core applications.
+PowerCSharp.Extensions.AspNetCore provides ASP.NET Core specific extension methods that require ASP.NET Core dependencies. This package focuses on configuration and URL handling that are specifically designed for modern ASP.NET Core applications.
 
 **Recent Improvements (v0.3.0):**
 - **Package Separation**: Extracted from PowerCSharp.Extensions for cleaner dependency management
@@ -32,13 +32,13 @@ PowerCSharp.Extensions.AspNetCore provides ASP.NET Core specific extension metho
 
 ## Namespaces
 
-### PowerCSharp.Extensions.AspNetCore.Configuration
+### PowerCSharp.Extensions.AspNetCore.Extensions
 
-Contains extension methods for configuration operations in ASP.NET Core applications.
+Extension methods for `IConfiguration`, `IServiceProvider`, `Uri`, and exceptions.
 
-### PowerCSharp.Extensions.AspNetCore.Net
+### PowerCSharp.Extensions.AspNetCore.Helpers
 
-Contains extension methods for network operations, HTTP utilities, and URI manipulation.
+`EnvironmentHelper`, for environment variables and information about the machine.
 
 ## API Reference
 
@@ -46,7 +46,7 @@ Contains extension methods for network operations, HTTP utilities, and URI manip
 
 #### ConfigurationExtensions
 
-Located in: `PowerCSharp.Extensions.AspNetCore.Configuration`
+Located in: `PowerCSharp.Extensions.AspNetCore.Extensions`
 
 ##### GetOptions<TOptions>(this IConfiguration configuration, string sectionPath)
 
@@ -69,11 +69,13 @@ Gets options from IConfiguration object using the specified configuration sectio
 
 **Example:**
 ```csharp
-using PowerCSharp.Extensions.AspNetCore;
 using Microsoft.Extensions.Configuration;
+using PowerCSharp.Core.Interfaces.Extensions.Configuration;
+using PowerCSharp.Extensions.AspNetCore.Extensions;
 
 public class AppSettings : IAppOptions
 {
+    public string ConfigSectionPath => "AppSettings";
     public string ApiUrl { get; set; } = "";
     public int MaxRetries { get; set; } = 3;
 }
@@ -89,7 +91,7 @@ var settings = configuration.GetOptions<AppSettings>("AppSettings");
 
 #### UriExtensions
 
-Located in: `PowerCSharp.Extensions.AspNetCore.Net`
+Located in: `PowerCSharp.Extensions.AspNetCore.Extensions`
 
 ##### AddParameter(this Uri url, string parameterName, string parameterValue)
 
@@ -105,7 +107,7 @@ Adds the specified parameter to the query string of the URI.
 
 **Example:**
 ```csharp
-using PowerCSharp.Extensions.AspNetCore;
+using PowerCSharp.Extensions.AspNetCore.Extensions;
 
 var baseUrl = new Uri("https://api.example.com/users");
 var urlWithPage = baseUrl.AddParameter("page", "2");
@@ -118,135 +120,21 @@ var urlWithFilters = urlWithPage.AddParameter("search", "john");
 - Preserves existing query string parameters
 - Creates a new Uri instance (immutable operation)
 
-#### HttpRequestMessageExtensions
+#### HTTP extensions in other packages
 
-Located in: `PowerCSharp.Extensions.AspNetCore.Net`
+- `IsSuccessful`, `IsClientError`, `IsServerError`, and `IsRedirect` for `HttpStatusCode` are in `PowerCSharp.Extensions`, in the namespace `PowerCSharp.Extensions.Http`. See [PowerCSharp.Extensions](PowerCSharp.Extensions.md).
+- `Clone` and `CloneAsync` for `HttpRequestMessage` are in `PowerCSharp.Compatibility`, for .NET Framework. See [PowerCSharp.Compatibility](PowerCSharp.Compatibility.md).
 
-##### Clone(this HttpRequestMessage original)
+### Helpers
 
-Creates a deep clone of the HttpRequestMessage including headers, content, and properties.
+#### EnvironmentHelper
 
-**Parameters:**
-- `original` (HttpRequestMessage): The original HttpRequestMessage to clone
+Namespace: `PowerCSharp.Extensions.AspNetCore.Helpers`
 
-**Returns:**
-- `HttpRequestMessage`: A new HttpRequestMessage instance with all headers, content, and properties copied
-
-**Exceptions:**
-- `ArgumentNullException`: Thrown when the original request is null
-
-**Example:**
 ```csharp
-using PowerCSharp.Extensions.AspNetCore;
-using System.Net.Http;
-
-var originalRequest = new HttpRequestMessage(HttpMethod.Get, "https://api.example.com/data");
-originalRequest.Headers.Add("Authorization", "Bearer token123");
-
-var clonedRequest = originalRequest.Clone();
-// clonedRequest has the same method, URI, headers, and content as original
-```
-
-##### CloneAsync(this HttpRequestMessage original, CancellationToken cancellationToken = default)
-
-Creates a deep clone of the HttpRequestMessage asynchronously for better performance with large content.
-
-**Parameters:**
-- `original` (HttpRequestMessage): The original HttpRequestMessage to clone
-- `cancellationToken` (CancellationToken): A cancellation token to cancel the operation
-
-**Returns:**
-- `Task<HttpRequestMessage>`: A task that represents the asynchronous operation, containing the cloned HttpRequestMessage
-
-**Exceptions:**
-- `ArgumentNullException`: Thrown when the original request is null
-
-**Example:**
-```csharp
-using PowerCSharp.Extensions.AspNetCore;
-using System.Net.Http;
-
-var originalRequest = new HttpRequestMessage(HttpMethod.Post, "https://api.example.com/upload");
-originalRequest.Content = new StringContent(largeJsonData, Encoding.UTF8, "application/json");
-
-var clonedRequest = await originalRequest.CloneAsync();
-// More efficient for large content as it reads asynchronously
-```
-
-**Notes:**
-- Essential for retry scenarios where HttpRequestMessage instances need to be recreated
-- HttpRequestMessage instances can only be sent once per .NET guidelines
-- Async version is recommended for requests with large content
-
-#### HttpStatusCodeExtensions
-
-Located in: `PowerCSharp.Extensions.AspNetCore.Net`
-
-##### IsSuccessful(this HttpStatusCode statusCode)
-
-Determines if the HTTP status code indicates a successful request (2xx range).
-
-**Parameters:**
-- `statusCode` (HttpStatusCode): The HTTP status code to check
-
-**Returns:**
-- `bool`: True if the status code is in the 2xx range, otherwise false
-
-**Example:**
-```csharp
-using PowerCSharp.Extensions.AspNetCore;
-using System.Net;
-
-var response = await httpClient.GetAsync("https://api.example.com/data");
-bool isSuccess = response.StatusCode.IsSuccessful(); // true for 200 OK, false for 404 Not Found
-```
-
-##### IsClientError(this HttpStatusCode statusCode)
-
-Determines if the HTTP status code indicates a client error (4xx range).
-
-**Parameters:**
-- `statusCode` (HttpStatusCode): The HTTP status code to check
-
-**Returns:**
-- `bool`: True if the status code is in the 4xx range, otherwise false
-
-**Example:**
-```csharp
-bool isClientError = HttpStatusCode.BadRequest.IsClientError(); // true
-bool isServerError = HttpStatusCode.InternalServerError.IsClientError(); // false
-```
-
-##### IsServerError(this HttpStatusCode statusCode)
-
-Determines if the HTTP status code indicates a server error (5xx range).
-
-**Parameters:**
-- `statusCode` (HttpStatusCode): The HTTP status code to check
-
-**Returns:**
-- `bool`: True if the status code is in the 5xx range, otherwise false
-
-**Example:**
-```csharp
-bool isServerError = HttpStatusCode.InternalServerError.IsServerError(); // true
-bool isClientError = HttpStatusCode.NotFound.IsServerError(); // false
-```
-
-##### IsRedirect(this HttpStatusCode statusCode)
-
-Determines if the HTTP status code indicates a redirect (3xx range).
-
-**Parameters:**
-- `statusCode` (HttpStatusCode): The HTTP status code to check
-
-**Returns:**
-- `bool`: True if the status code is in the 3xx range, otherwise false
-
-**Example:**
-```csharp
-bool isRedirect = HttpStatusCode.Found.IsRedirect(); // true
-bool isSuccess = HttpStatusCode.OK.IsRedirect(); // false
+string logLevel = EnvironmentHelper.GetEnvironmentVariable("LOG_LEVEL", "Information"); // the default if it is not set
+bool isDevelopment = EnvironmentHelper.IsDevelopment(); // ASPNETCORE_ENVIRONMENT, then DOTNET_ENVIRONMENT
+string machineName = EnvironmentHelper.GetSafeMachineName(); // other characters than letters, digits, - and _ become _
 ```
 
 ## Usage Patterns
@@ -256,34 +144,40 @@ bool isSuccess = HttpStatusCode.OK.IsRedirect(); // false
 ```csharp
 public class DatabaseSettings : IAppOptions
 {
+    public string ConfigSectionPath => "DatabaseSettings";
     public string ConnectionString { get; set; } = "";
     public int CommandTimeout { get; set; } = 30;
     public bool EnableRetry { get; set; } = true;
 }
 
-// In Startup.cs or Program.cs
-public void ConfigureServices(IServiceCollection services)
-{
-    var configuration = Configuration;
-    var dbSettings = configuration.GetOptions<DatabaseSettings>("DatabaseSettings");
-    
-    services.Configure<DatabaseSettings>(configuration.GetSection("DatabaseSettings"));
-    
-    // Use settings
-    services.AddDbContext<ApplicationDbContext>(options =>
-        options.UseSqlServer(dbSettings.ConnectionString));
-}
+// In Program.cs
+var dbSettings = builder.Configuration.GetOptions<DatabaseSettings>("DatabaseSettings");
+
+builder.Services.Configure<DatabaseSettings>(builder.Configuration.GetSection("DatabaseSettings"));
+
+// Use settings
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    options.UseSqlServer(dbSettings.ConnectionString));
 ```
 
 ### HTTP Client with Retry Logic
 
 ```csharp
+// IsServerError is in PowerCSharp.Extensions
+using PowerCSharp.Extensions.Http;
+
 public class ResilientApiClient
 {
     private readonly HttpClient _httpClient;
     private readonly ILogger<ResilientApiClient> _logger;
 
-    public async Task<T> GetWithRetryAsync<T>(string endpoint, int maxRetries = 3)
+    public ResilientApiClient(HttpClient httpClient, ILogger<ResilientApiClient> logger)
+    {
+        _httpClient = httpClient;
+        _logger = logger;
+    }
+
+    public async Task<T?> GetWithRetryAsync<T>(string endpoint, int maxRetries = 3)
     {
         for (int attempt = 1; attempt <= maxRetries; attempt++)
         {
@@ -297,9 +191,9 @@ public class ResilientApiClient
                     return await response.Content.ReadFromJsonAsync<T>();
                 }
                 
-                if (!response.StatusCode.IsServerError() && !response.StatusCode.IsClientError())
+                if (!response.StatusCode.IsServerError())
                 {
-                    break; // Don't retry on success or redirect codes
+                    break; // Only server errors can succeed on a retry
                 }
                 
                 _logger.LogWarning("Request failed with status {StatusCode}, attempt {Attempt}/{MaxRetries}", 
@@ -372,10 +266,9 @@ public class UrlBuilder
 
 ### HTTP Operations
 
-1. **Use Clone() for retry scenarios** - HttpRequestMessage can only be sent once
-2. **Prefer CloneAsync() for large payloads** to avoid blocking operations
-3. **Check status code categories** using the provided extension methods
-4. **Implement proper error handling** with exponential backoff for retries
+1. **Create a new HttpRequestMessage for each retry** - it can only be sent once
+2. **Check status code categories** with the extension methods of `PowerCSharp.Extensions`
+3. **Implement proper error handling** with exponential backoff for retries
 
 ### URL Manipulation
 
@@ -387,8 +280,6 @@ public class UrlBuilder
 
 - **ConfigurationExtensions.GetOptions()** uses efficient reflection-based binding
 - **UriExtensions.AddParameter()** creates new Uri instances (immutable)
-- **HttpRequestMessageExtensions.Clone()** performs deep copy of all properties
-- **HttpRequestMessageExtensions.CloneAsync()** is more efficient for large content
 
 ## Thread Safety
 
