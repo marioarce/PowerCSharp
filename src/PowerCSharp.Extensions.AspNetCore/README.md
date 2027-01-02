@@ -1,13 +1,16 @@
 # PowerCSharp.Extensions.AspNetCore
 
-![PowerCSharp Banner](https://raw.githubusercontent.com/marioarce/PowerCSharp/0191ee12092c28ccf5a578e59977583117a3ff00/docs/images/PowerCSharp_Banner.png)
+![PowerCSharp](https://raw.githubusercontent.com/marioarce/PowerCSharp/develop/docs/images/covers/powercsharp-light.png)
 
-[![PowerCSharp.Extensions.AspNetCore](https://img.shields.io/badge/PowerCSharp.Extensions.AspNetCore-v0.3.0-blue.svg)](https://github.com/marioarce/PowerCSharp)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Extensions.AspNetCore.svg)](https://www.nuget.org/packages/PowerCSharp.Extensions.AspNetCore)
-[![NuGet Downloads](https://img.shields.io/nuget/dt/PowerCSharp.Extensions.AspNetCore.svg)](https://www.nuget.org/packages/PowerCSharp.Extensions.AspNetCore)
+[![Build](https://github.com/marioarce/PowerCSharp/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/marioarce/PowerCSharp/actions)
+[![Coverage](https://codecov.io/gh/marioarce/PowerCSharp/branch/main/graph/badge.svg)](https://codecov.io/gh/marioarce/PowerCSharp)
+[![License: MIT](https://img.shields.io/badge/License-MIT-6A35F2.svg)](https://opensource.org/licenses/MIT)
+[![Downloads](https://img.shields.io/nuget/dt/PowerCSharp.Extensions.AspNetCore.svg)](https://www.nuget.org/packages/PowerCSharp.Extensions.AspNetCore)
 
-ASP.NET Core specific extension methods for modern web development. This package provides specialized extensions for configuration management, web utilities, and HTTP operations that require ASP.NET Core dependencies.
+Extension methods for ASP.NET Core.
+
+This package provides specialized extensions for configuration management, web utilities, and HTTP operations that require ASP.NET Core dependencies.
 
 **Recent Improvements (v0.3.0):**
 - **Package Separation**: Extracted from PowerCSharp.Extensions for cleaner dependency management
@@ -18,7 +21,6 @@ ASP.NET Core specific extension methods for modern web development. This package
 ## 📦 Package Information
 
 - **Package ID:** `PowerCSharp.Extensions.AspNetCore`
-- **Version:** 0.3.0
 - **Target Frameworks:** .NET 8.0
 - **Dependencies:** 
   - `PowerCSharp.Core` (for shared interfaces)

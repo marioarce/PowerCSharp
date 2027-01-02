@@ -1,13 +1,16 @@
 # PowerCSharp.Helpers
 
-![PowerCSharp Banner](https://raw.githubusercontent.com/marioarce/PowerCSharp/0191ee12092c28ccf5a578e59977583117a3ff00/docs/images/PowerCSharp_Banner.png)
+![PowerCSharp](https://raw.githubusercontent.com/marioarce/PowerCSharp/develop/docs/images/covers/powercsharp-light.png)
 
-[![PowerCSharp.Helpers](https://img.shields.io/badge/PowerCSharp.Helpers-v0.2.0-blue.svg)](https://github.com/marioarce/PowerCSharp)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Helpers.svg)](https://www.nuget.org/packages/PowerCSharp.Helpers)
-[![NuGet Downloads](https://img.shields.io/nuget/dt/PowerCSharp.Helpers.svg)](https://www.nuget.org/packages/PowerCSharp.Helpers)
+[![Build](https://github.com/marioarce/PowerCSharp/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/marioarce/PowerCSharp/actions)
+[![Coverage](https://codecov.io/gh/marioarce/PowerCSharp/branch/main/graph/badge.svg)](https://codecov.io/gh/marioarce/PowerCSharp)
+[![License: MIT](https://img.shields.io/badge/License-MIT-6A35F2.svg)](https://opensource.org/licenses/MIT)
+[![Downloads](https://img.shields.io/nuget/dt/PowerCSharp.Helpers.svg)](https://www.nuget.org/packages/PowerCSharp.Helpers)
 
-Specialized helper classes for cryptography and JSON operations. These focused utilities provide secure and reliable implementations of common programming tasks.
+Helper classes for specialized C# tasks.
+
+It covers hashing, random strings, JSON, and running async code from sync code.
 
 **Recent Improvements (v0.2.0):**
 - **Enhanced Security**: Improved cryptographic implementations with better error handling
@@ -17,7 +20,6 @@ Specialized helper classes for cryptography and JSON operations. These focused u
 ## 📦 Package Information
 
 - **Package ID:** `PowerCSharp.Helpers`
-- **Version:** 0.2.0
 - **Target Frameworks:** .NET 8.0, .NET Standard 2.0
 - **Dependencies:** 
   - `PowerCSharp.Core` v0.3.0 (for shared interfaces)

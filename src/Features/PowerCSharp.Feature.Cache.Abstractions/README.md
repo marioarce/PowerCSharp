@@ -1,12 +1,26 @@
 # PowerCSharp.Feature.Cache.Abstractions
 
-![PowerCSharp Banner](https://raw.githubusercontent.com/marioarce/PowerCSharp/0191ee12092c28ccf5a578e59977583117a3ff00/docs/images/PowerCSharp_Banner.png)
+![PowerCSharp Cache](https://raw.githubusercontent.com/marioarce/PowerCSharp/develop/docs/images/covers/cache-light.png)
+
+[![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Feature.Cache.Abstractions.svg)](https://www.nuget.org/packages/PowerCSharp.Feature.Cache.Abstractions)
+[![Build](https://github.com/marioarce/PowerCSharp/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/marioarce/PowerCSharp/actions)
+[![Coverage](https://codecov.io/gh/marioarce/PowerCSharp/branch/main/graph/badge.svg)](https://codecov.io/gh/marioarce/PowerCSharp)
+[![License: MIT](https://img.shields.io/badge/License-MIT-6A35F2.svg)](https://opensource.org/licenses/MIT)
+[![Downloads](https://img.shields.io/nuget/dt/PowerCSharp.Feature.Cache.Abstractions.svg)](https://www.nuget.org/packages/PowerCSharp.Feature.Cache.Abstractions)
+
+Cache contracts and the NoOp default.
 
 Framework-agnostic contracts and safe-off NoOp implementations for the PowerCSharp Cache feature.
 
 - Targets `netstandard2.0` and `net8.0`, so cache providers can run on **.NET Framework** and **.NET Core**.
 - No ASP.NET Core dependency.
 - Only dependency is `Microsoft.Extensions.Logging.Abstractions` (required for the `ILogger` parameter on NoOp services).
+
+## Installation
+
+```bash
+dotnet add package PowerCSharp.Feature.Cache.Abstractions
+```
 
 ## Contents
 

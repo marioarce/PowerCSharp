@@ -1,6 +1,14 @@
 # PowerCSharp.Operational
 
-![PowerCSharp Banner](https://raw.githubusercontent.com/marioarce/PowerCSharp/0191ee12092c28ccf5a578e59977583117a3ff00/docs/images/PowerCSharp_Banner.png)
+![PowerCSharp Operational](https://raw.githubusercontent.com/marioarce/PowerCSharp/develop/docs/images/covers/operational-light.png)
+
+[![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Operational.svg)](https://www.nuget.org/packages/PowerCSharp.Operational)
+[![Build](https://github.com/marioarce/PowerCSharp/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/marioarce/PowerCSharp/actions)
+[![Coverage](https://codecov.io/gh/marioarce/PowerCSharp/branch/main/graph/badge.svg)](https://codecov.io/gh/marioarce/PowerCSharp)
+[![License: MIT](https://img.shields.io/badge/License-MIT-6A35F2.svg)](https://opensource.org/licenses/MIT)
+[![Downloads](https://img.shields.io/nuget/dt/PowerCSharp.Operational.svg)](https://www.nuget.org/packages/PowerCSharp.Operational)
+
+Diagnostics, issue capture, logging and HTTP resilience for ASP.NET Core.
 
 Cross-cutting issue capture, in-app diagnostics, structured logging, disk event-log writing, and
 HTTP retry/circuit-breaker resilience for ASP.NET Core applications — turned on or off in
@@ -8,6 +16,12 @@ configuration.
 
 Pair this package with `PowerCSharp.Operational.Abstractions` (contracts + NoOp) for the
 cross-platform contract surface.
+
+## Installation
+
+```bash
+dotnet add package PowerCSharp.Operational
+```
 
 ## Contents
 
@@ -95,6 +109,10 @@ builder.Services.AddPowerFeatures(builder.Configuration, options =>
 - **No Windows Event Log code lives in this package.** `IEventViewerService` defaults to
   `NoOpEventViewerService`; a future `PowerCSharp.Operational.WinEventLog` provider package supplies
   the real Windows implementation. See `docs/PowerCSharp.Operational.Architecture.md`.
+
+## Turn it off
+
+Set `PowerFeatures:Operational:Enabled` to `false`. The NoOp defaults are registered instead, so every call site keeps working.
 
 ## Details
 
