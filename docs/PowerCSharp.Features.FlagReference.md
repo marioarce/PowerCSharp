@@ -123,14 +123,11 @@ public sealed class SitecoreSecretFlagProvider : IFeatureFlagProvider
 Two surfaces, both in scope from the first release:
 
 ### Startup log
-On `AddPowerFeatures`, the engine logs the resolved feature matrix:
+`UsePowerFeatures` logs one line for each discovered feature:
 
 ```
-[PowerFeatures] Resolved 7 features:
-  Cache        tier=Pluggable enabled=true  source=appsettings
-  Sitecore     tier=Pluggable enabled=false source=default     (skipped)
-  Cors         tier=BuiltIn   enabled=true  source=appsettings
-  ...
+PowerFeature Cors [BuiltIn] enabled=False source=Default order=10 package=PowerCSharp.BuiltInFeatures
+PowerFeature Cache [Pluggable] enabled=True source=Configuration order=100 package=PowerCSharp.Feature.Cache
 ```
 
 ### HTTP endpoint (opt-in, off by default)
@@ -143,14 +140,29 @@ On `AddPowerFeatures`, the engine logs the resolved feature matrix:
 Example response:
 
 ```json
-{
-  "features": [
-    { "key": "Cache",    "tier": "Pluggable", "enabled": true,  "source": "appsettings", "noop": false },
-    { "key": "Sitecore", "tier": "Pluggable", "enabled": false, "source": "default",     "noop": false },
-    { "key": "Cors",     "tier": "BuiltIn",   "enabled": true,  "source": "appsettings", "noop": false }
-  ]
-}
+[
+  {
+    "Key": "Cors",
+    "Tier": "BuiltIn",
+    "Order": 10,
+    "Enabled": false,
+    "Source": "Default",
+    "PackageId": "PowerCSharp.BuiltInFeatures",
+    "Version": "1.0.0.0"
+  },
+  {
+    "Key": "Cache",
+    "Tier": "Pluggable",
+    "Order": 100,
+    "Enabled": true,
+    "Source": "Configuration",
+    "PackageId": "PowerCSharp.Feature.Cache",
+    "Version": "1.0.0.0"
+  }
+]
 ```
+
+`Version` is the assembly version, not the NuGet package version.
 
 ---
 
