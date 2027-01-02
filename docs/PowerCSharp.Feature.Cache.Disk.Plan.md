@@ -1,11 +1,11 @@
-# PowerCSharp.Feature.Cache.Disk — Architecture & Migration Plan
+# PowerCSharp.Feature.Cache.Disk: Design Notes
 
-Status: Planning. Source of truth for the port: `one_ahm_webapi` `DiskCacheService` and collaborators, **fully de-branded** (no Sentry, Sitecore, Econfig2, Eshopping, Vehicle, Iris, or any client names).
+Status: implemented. These are the original design notes, kept for background. Some details changed during the work, and [PowerCSharp.Feature.Cache.md](PowerCSharp.Feature.Cache.md) describes the current behavior.
 
 ## Goals
 
-- Ship a production-grade, de-branded disk-backed LRU cache as a standalone pluggable feature.
-- Keep the implementation as close as possible to the proven production code, adapted to PowerCSharp style.
+- Ship a disk-backed LRU cache as a standalone pluggable feature.
+- Migrate a proven implementation and adapt it to the PowerCSharp style.
 - Make the cache run on **both .NET Core and .NET Framework** (`netstandard2.0;net8.0`).
 - Reuse the PowerCSharp family (`Core`, `Helpers`) — they exist to be consumed by us and everyone else.
 
@@ -20,7 +20,7 @@ Features floor at **`netstandard2.0`** when the capability is runtime-agnostic (
 | `PowerCSharp.Feature.Cache.Abstractions` | `netstandard2.0;net8.0`, zero third-party deps | Pure contracts + POCOs + **NoOp floors**: `ICacheStore`, `ICacheService`, `IDiskCacheService`, `CacheFeatureOptions`, NoOp implementations, `CacheResult<T>`, `CacheEntryMetadata`, `CacheFileKind` + static registry. |
 | `PowerCSharp.Feature.Cache` | `net8.0` | ASP.NET feature-module layer only: `CacheFeatureModule`, `AddCacheFeature`. References `Cache.Abstractions` + `Features.Abstractions` (the latter is `net8.0` + AspNetCore via `IApplicationBuilder`, so the module stays `net8.0`). |
 | `PowerCSharp.Feature.Cache.BitFaster` | `netstandard2.0;net8.0` | In-memory provider. References `Cache.Abstractions` + `BitFaster.Caching` (2.5.2, netstandard2.0-safe) + `Microsoft.Extensions.Options` + DI abstractions. Drops the AspNetCore framework ref. |
-| `PowerCSharp.Feature.Cache.Disk` | `netstandard2.0;net8.0` | De-branded production disk LRU cache. References Abstractions + Core + Helpers only. |
+| `PowerCSharp.Feature.Cache.Disk` | `netstandard2.0;net8.0` | Disk LRU cache. References Abstractions + Core + Helpers only. |
 
 Dependency direction: providers (`BitFaster`, `Disk`) reference only `Cache.Abstractions` (+ Core/Helpers for Disk), never the `net8.0` ASP.NET module. Framework consumers reference `Cache.Abstractions` + a provider directly; the module is for ASP.NET hosts.
 
@@ -34,9 +34,9 @@ Dependency direction: providers (`BitFaster`, `Disk`) reference only `Cache.Abst
   - Core service exposes synchronous primitives `PurgeExpired()` / `EvictToLimit()` (+ async variants) — zero host dependency, run on Framework.
   - Portable self-cleanup on all TFMs via an internal `System.Threading.Timer` gated by options (`EnableBackgroundCleanup`, `CleanupInterval`); service is `IDisposable` to stop it.
   - On `net8.0` (`#if NET8_0_OR_GREATER`) also implement `IHostedService` for host start/stop + graceful shutdown; registration wires it as a hosted service on net8.0 only.
-- **Eviction policy (v1 = subset):** port a subset of production semantics for v1 (count cap + TTL expiry); size-cap and advanced metrics can follow. LRU recency tracked via the index.
+- **Eviction policy (v1 = subset):** a subset for v1 (count cap + TTL expiry); size-cap and advanced metrics can follow. LRU recency tracked via the index.
 - **Cross-process locking = file-lock coordination (configurable):** atomic writes (temp file + `File.Move`/replace) so readers never see partial files; per-key cross-process coordination via named `Mutex`/`.lock` sidecar on the write path; single named mutex around the index read-modify-write. Toggle via `EnableCrossProcessLocking` for single-process speed.
-- **Index storage = single JSON index file** (matches production), updated atomically.
+- **Index storage = single JSON index file**, updated atomically.
 - **Cache directory default:** derive a cross-platform default under `Path.GetTempPath()` + app/feature name when options don't specify one.
 - **`CacheFileKind` = smart-enum value object + static registry.** Each kind is a `static readonly` instance (name, extension, optional subdir); `CacheFileKindRegistry.Register(...)` lets extension packages (e.g. a future `PowerCSharp.Sitecore`) contribute kinds from their registration entry point. Static (not DI) so it works identically on Framework and Core, and is available before any container exists.
 - **Diagnostics:** add `CacheEntryMetadata` and `CacheResult<T>` for hit/miss/age/source metadata.
@@ -49,7 +49,7 @@ Nothing is published yet, so **all Features packages stay at `1.0.0`** (no `1.3.
 ## Work breakdown
 
 1. Create `PowerCSharp.Feature.Cache.Abstractions` (`netstandard2.0;net8.0`); move contracts + `CacheFeatureOptions` + NoOp floors there; repoint `Feature.Cache` (module only) and `Feature.Cache.BitFaster` to it; multi-target BitFaster; keep all versions at `1.0.0`; build/test/pack.
-2. Create `PowerCSharp.Feature.Cache.Disk` (`netstandard2.0;net8.0`); port `DiskCacheService` + index/LRU/options de-branded; POCO options; `AddCacheDisk` registration.
+2. Create `PowerCSharp.Feature.Cache.Disk` (`netstandard2.0;net8.0`); add `DiskCacheService` + index/LRU/options; POCO options; `AddCacheDisk` registration.
 3. `CacheFileKind` smart-enum + static registry; `CacheEntryMetadata` + `CacheResult<T>`.
 4. Sync `PurgeExpired`/`EvictToLimit` core; portable timer (all TFMs) + `net8.0` `IHostedService` sweeper; atomic writes + file-lock coordination; single JSON index; cross-platform default dir.
 5. Tests: roundtrip, eviction (count cap + TTL), expiry, concurrency/locking, file-kind registry.
