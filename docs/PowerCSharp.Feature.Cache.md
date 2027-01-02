@@ -16,15 +16,13 @@
 ### Dependency direction
 
 ```
-PowerCSharp.Feature.Cache.Abstractions   (contracts + NoOp, no third-party deps)
-          ▲                    ▲
-          │                    │
-PowerCSharp.Feature.Cache      │         (module + options → depends on engine abstractions too)
-          ▲                    │
-          │                    │
-PowerCSharp.Feature.Cache.BitFaster    PowerCSharp.Feature.Cache.Disk
-   (isolates BitFaster.Caching)           (no third-party deps)
+PowerCSharp.Feature.Cache.Abstractions         contracts + NoOp, no third-party deps
+   ├─ PowerCSharp.Feature.Cache                module + options, also uses Features.Abstractions
+   ├─ PowerCSharp.Feature.Cache.BitFaster      isolates BitFaster.Caching
+   └─ PowerCSharp.Feature.Cache.Disk           also uses Features.Abstractions, Core, Helpers and Extensions
 ```
+
+Each package references the one above it, not its neighbors. The disk provider has no third-party dependency of its own, but it gets `System.Linq.Dynamic.Core` and `Ben.Demystifier` through `PowerCSharp.Extensions`.
 
 ---
 
@@ -32,113 +30,156 @@ PowerCSharp.Feature.Cache.BitFaster    PowerCSharp.Feature.Cache.Disk
 
 ### Core interfaces
 
-#### `ICacheService`
+#### `ICacheStore`
+
+Management operations shared by both cache contracts:
 
 ```csharp
-public interface ICacheService
+public interface ICacheStore
 {
-    // Sync
-    bool TryGet<T>(string key, out T? value);
-    void Set<T>(string key, T value, TimeSpan? ttl = null);
-    bool Remove(string key);
-    void Clear();
-    IEnumerable<string> GetKeys();
+    void Remove(string key, CancellationToken ct = default);
+    Task RemoveAsync(string key, CancellationToken ct = default);
+    void Clear(CancellationToken ct = default);
+    Task ClearAsync(CancellationToken ct = default);
+    IReadOnlyCollection<string> GetKeys(CancellationToken ct = default);
+    Task<IReadOnlyCollection<string>> GetKeysAsync(CancellationToken ct = default);
+    CacheEntryMetadata? GetMetadata(string key, CancellationToken ct = default);
+    Task<CacheEntryMetadata?> GetMetadataAsync(string key, CancellationToken ct = default);
+}
+```
 
-    // Async
-    ValueTask<CacheResult<T>> GetAsync<T>(string key, CancellationToken ct = default);
-    ValueTask SetAsync<T>(string key, T value, TimeSpan? ttl = null, CancellationToken ct = default);
-    ValueTask<bool> RemoveAsync(string key, CancellationToken ct = default);
-    ValueTask ClearAsync(CancellationToken ct = default);
+#### `ICacheService`
 
-    // Stampede protection
-    T GetOrCreate<T>(string key, Func<T> factory, TimeSpan? ttl = null);
-    ValueTask<T> GetOrCreateAsync<T>(string key, Func<ValueTask<T>> factory, TimeSpan? ttl = null, CancellationToken ct = default);
+In-memory cache. `Get` and `GetAsync` return the value, or `default` on a miss. Use `GetWithResult` or `GetWithResultAsync` to tell a miss from a stored `default` value.
 
-    // Metadata
-    CacheMetadata? GetMetadata(string key);
+```csharp
+public interface ICacheService : ICacheStore
+{
+    bool TryGet<T>(string key, out T value, CancellationToken ct = default);
+    T? Get<T>(string key, CancellationToken ct = default);
+    Task<T?> GetAsync<T>(string key, CancellationToken ct = default);
+    CacheResult<T> GetWithResult<T>(string key, CancellationToken ct = default);
+    Task<CacheResult<T>> GetWithResultAsync<T>(string key, CancellationToken ct = default);
+    void Set<T>(string key, T value, TimeSpan? ttl = null, CancellationToken ct = default);
+    Task SetAsync<T>(string key, T value, TimeSpan? ttl = null, CancellationToken ct = default);
+    T GetOrCreate<T>(string key, Func<T> factory, TimeSpan? ttl = null, CancellationToken ct = default);
+    Task<T> GetOrCreateAsync<T>(string key, Func<Task<T>> factory, TimeSpan? ttl = null, CancellationToken ct = default);
 }
 ```
 
 #### `IDiskCacheService`
 
-Extends `ICacheService` with disk-specific members:
+Disk cache. It extends `ICacheStore`, not `ICacheService`, so the two are registered and resolved separately.
 
 ```csharp
-public interface IDiskCacheService : ICacheService
+public interface IDiskCacheService : ICacheStore
 {
-    string CacheDirectory { get; }
-    long ApproximateSizeBytes { get; }
-
-    ValueTask CleanupAsync(CancellationToken ct = default);
-    ValueTask<bool> ExistsAsync(string key, CancellationToken ct = default);
-    ValueTask<CacheMetadata?> GetMetadataAsync(string key, CancellationToken ct = default);
+    ValueTask<T?> GetAsync<T>(string key, CancellationToken ct = default);
+    ValueTask<T?> GetAsync<T>(string key, CacheFileKind fileKind, CancellationToken ct = default);
+    T? Get<T>(string key, CancellationToken ct = default);
+    T? Get<T>(string key, CacheFileKind fileKind, CancellationToken ct = default);
+    ValueTask SetAsync<T>(string key, T value, CancellationToken ct = default);
+    ValueTask SetAsync<T>(string key, T value, CacheFileKind fileKind, CancellationToken ct = default);
+    void Set<T>(string key, T value, CancellationToken ct = default);
+    void Set<T>(string key, T value, CacheFileKind fileKind, CancellationToken ct = default);
+    ValueTask<CacheResult<T>> GetWithResultAsync<T>(string key, CancellationToken ct = default);
+    ValueTask<CacheResult<T>> GetWithResultAsync<T>(string key, CacheFileKind fileKind, CancellationToken ct = default);
+    CacheResult<T> GetWithResult<T>(string key, CancellationToken ct = default);
+    ValueTask<CacheEntryMetadata?> GetMetadataAsync(string key, CacheFileKind fileKind, CancellationToken ct = default);
+    ValueTask<T> GetOrCreateAsync<T>(string key, Func<Task<T>> factory, TimeSpan? ttl = null, CancellationToken ct = default);
+    ValueTask<T> GetOrCreateAsync<T>(string key, CacheFileKind fileKind, Func<Task<T>> factory, TimeSpan? ttl = null, CancellationToken ct = default);
+    T GetOrCreate<T>(string key, Func<T> factory, TimeSpan? ttl = null, CancellationToken ct = default);
 }
 ```
-
-#### `ICacheStore`
-
-Low-level store abstraction used internally by providers. Not intended for direct consumption.
 
 ### Value types
 
 #### `CacheResult<T>`
 
 ```csharp
-public readonly struct CacheResult<T>
+public sealed class CacheResult<T>
 {
-    public bool Hit { get; }
     public T? Value { get; }
-    public CacheMetadata? Metadata { get; }
+    public bool IsSuccess { get; }
+    public bool IsNotFound { get; }
+    public bool IsExpired { get; }
+    public CacheResultReason Reason { get; }      // Success, NotFound, Expired, Error
+    public CacheEntryMetadata? Metadata { get; }
 
-    public static CacheResult<T> Miss();
-    public static CacheResult<T> Found(T value, CacheMetadata? metadata = null);
+    public DateTime RetrievedAtUtc { get; }
+    public string? ProviderName { get; }
+    public string? CacheType { get; }
+    public TimeSpan RetrievalDuration { get; }
+    public TimeSpan TotalCacheTime { get; }
+    public long HitCount { get; }
+    public long MissCount { get; }
+    public double HitRatio { get; }
+
+    public T? GetValueOrDefault(T? defaultValue = default);
+    public T GetValueOrThrow();
+    public void Deconstruct(out bool isSuccess, out T? value);
 }
 ```
 
-#### `CacheMetadata`
+Providers create results with the static methods `Success`, `NotFound`, `Expired` and `Error`.
+
+#### `CacheEntryMetadata`
+
+Abstract base class. `InMemoryCacheEntryMetadata` adds `IsEvictable`, `Priority` and `MemoryPressureScore`. `DiskCacheEntryMetadata` adds `FileKind` and `FilePath`.
 
 ```csharp
-public sealed class CacheMetadata
+public abstract class CacheEntryMetadata
 {
-    public string Key { get; init; }
-    public DateTime CreatedAt { get; init; }
-    public DateTime? ExpiresAt { get; init; }
-    public long? SizeBytes { get; init; }
-    public CacheProvider Provider { get; init; }
-    public long HitCount { get; set; }
+    public string Key { get; }
+    public DateTime CreatedAtUtc { get; }
+    public DateTime LastAccessedUtc { get; }
+    public DateTime? ExpiresAtUtc { get; }
+    public long? SizeBytes { get; }
+    public bool IsFresh { get; }
+    public long AccessCount { get; }
+    public long HitCount { get; }
+    public long MissCount { get; }
+
+    public bool IsExpired { get; }
+    public TimeSpan? TimeToExpire { get; }
+    public TimeSpan Age { get; }
+    public TimeSpan TimeSinceLastAccess { get; }
 }
 ```
 
 #### `CacheFileKind` (disk-specific)
 
-```csharp
-public enum CacheFileKind
-{
-    Data,       // main cache entry file
-    Lock,       // cross-process file lock
-    Metadata    // sidecar metadata file
-}
-```
+A class with a registry, not an enum. Each kind has an `Id`, `Name`, `Extension` and `Description`.
+
+| Id | Extension |
+|---|---|
+| `json` | `.json` |
+| `binary` | `.bin` |
+| `compressed` | `.gz` |
+| `metadata` | `.meta` |
+| `temp` | `.tmp` |
+
+Read them with `CacheFileKind.All` or `CacheFileKind.GetById("json")`. Add your own with `CacheFileKind.Register(id, name, extension, description)`.
 
 #### `CacheProvider` enum
 
 ```csharp
 public enum CacheProvider
 {
-    None,
-    NoOp,
-    BitFaster,
-    Disk,
-    Memory      // future
+    None = 0,
+    BitFaster = 1,
+    Memory = 2      // future
 }
 ```
+
+The enum names the backends but does not select one. The provider package you register does.
 
 ### NoOp implementations
 
 | Class | Interface | Behaviour |
 |---|---|---|
 | `NoOpCacheService` | `ICacheService` | All reads return miss; writes are no-ops. Safe-off floor when no provider is active. |
-| `NoOpDiskCacheService` | `IDiskCacheService` | Extends `NoOpCacheService`; disk-specific members return empty/zero. |
+| `NoOpDiskCacheService` | `IDiskCacheService` | All reads return miss; writes are no-ops. Safe-off floor when the disk provider is not registered. |
 
 ---
 
@@ -165,11 +206,12 @@ public int Order => 100;
 public sealed class CacheFeatureOptions : FeatureOptionsBase
 {
     public bool Enabled { get; set; }        // inherited
-    public CacheProvider Provider { get; set; }
+    public CacheProvider Provider { get; set; } = CacheProvider.None;
     public int Capacity { get; set; } = 1000;
-    public TimeSpan? DefaultTtl { get; set; }
 }
 ```
+
+`Provider` is bound from configuration, but no package reads it. Register a provider package to choose the backend.
 
 ### `AddCacheFeature` (explicit extension)
 
@@ -179,7 +221,7 @@ IServiceCollection AddCacheFeature(
     IConfiguration configuration)
 ```
 
-Explicit alternative to auto-discovery. Calls `ConfigureServices` directly without going through the engine scan.
+Explicit alternative to auto-discovery. Binds `CacheFeatureOptions` and registers the NoOp floor, without the engine scan.
 
 ### Configuration
 
@@ -188,9 +230,7 @@ Explicit alternative to auto-discovery. Calls `ConfigureServices` directly witho
   "PowerFeatures": {
     "Cache": {
       "Enabled": true,
-      "Provider": "BitFaster",
-      "Capacity": 5000,
-      "DefaultTtl": "00:05:00"
+      "Capacity": 5000
     }
   }
 }
@@ -202,25 +242,24 @@ Explicit alternative to auto-discovery. Calls `ConfigureServices` directly witho
 
 ### `BitFasterCacheService`
 
-Implements `ICacheService` backed by `BitFaster.Caching.ConcurrentLru<string, CacheEntry<T>>`. The `BitFaster.Caching` dependency is isolated to this package.
+Implements `ICacheService` backed by BitFaster's `ConcurrentLru`. The `BitFaster.Caching` dependency is isolated to this package.
 
 | Feature | Detail |
 |---|---|
 | **Target** | `netstandard2.0` + `net8.0` |
-| **Eviction** | Concurrent LRU (W-TinyLFU variant via BitFaster) |
-| **Stampede protection** | `GetOrCreate` / `GetOrCreateAsync` with `GetOrAdd` atomicity |
-| **Metadata** | Hit count, created/expires timestamps, provider tag |
-| **Thread safety** | Fully thread-safe (lock-free via BitFaster internals) |
+| **Eviction** | Concurrent LRU, up to `Capacity` entries |
+| **Expiry** | Per entry, with the `ttl` argument. Without one, an entry stays until it is evicted |
+| **Stampede protection** | `GetOrCreate` / `GetOrCreateAsync` use one lock per key, so the factory runs once |
+| **Metadata** | Access, hit and miss counts, created/expires timestamps |
+| **Thread safety** | Thread-safe |
 
 ### Registration
 
-Provider packages register via plain `AddSingleton` (takes precedence over the NoOp `TryAdd`):
-
 ```csharp
-services.AddSingleton<ICacheService, BitFasterCacheService>();
+services.AddCacheBitFaster(configuration);
 ```
 
-This is wired automatically when `CacheFeatureModule` runs and the `Provider` option resolves to `BitFaster`.
+The host makes this call. It binds `BitFasterCacheOptions` from `PowerFeatures:Cache` and registers `BitFasterCacheService` with a plain `AddSingleton`, which takes precedence over the NoOp `TryAdd`. `CacheFeatureModule` does not register a provider for you.
 
 ---
 
@@ -233,24 +272,32 @@ Implements `IDiskCacheService` with a local-disk LRU store.
 | Feature | Detail |
 |---|---|
 | **Target** | `net8.0` |
-| **Storage** | JSON-serialized entries under `DiskCacheFeatureOptions.CacheDirectory` |
+| **Storage** | One JSON file per entry under `DirectoryPath`, plus one `index.json` |
 | **Eviction** | LRU eviction when `MaxEntries` is exceeded |
-| **Atomic writes** | Write-to-temp + atomic rename prevents partial reads |
-| **Cross-process locking** | Per-key `.lock` files using `FileStream` with `FileShare.None` |
-| **Background cleanup** | `DiskCacheBackgroundService` (`IHostedService`) runs periodic cleanup |
-| **Metadata** | Sidecar `.meta` files store `CacheMetadata` alongside data files |
-| **Debugging** | `DebugHelper` provides `DumpState()` for diagnostics |
+| **Expiry** | `DefaultTtlSeconds` applies to every entry. The `ttl` argument of `GetOrCreate` is not used yet |
+| **Writes** | Write to a temporary file, then rename |
+| **Locking** | Per key, inside one process. `EnableCrossProcessLocking` (off by default) does not coordinate separate processes yet, so do not share a directory between processes |
+| **Background cleanup** | A timer removes expired entries every `CleanupIntervalSeconds` |
+| **Manual cleanup** | `PurgeExpired()` and `EvictToLimit()` on `DiskCacheService` |
 
-### `DiskCacheFeatureOptions`
+### `DiskCacheFeatureOptions` (inherits `FeatureOptionsBase`)
 
 ```csharp
-public sealed class DiskCacheFeatureOptions
+public sealed class DiskCacheFeatureOptions : FeatureOptionsBase
 {
-    public string CacheDirectory { get; set; } = Path.Combine(Path.GetTempPath(), "PowerCSharp.Cache");
-    public int MaxEntries { get; set; } = 1000;
-    public TimeSpan DefaultTtl { get; set; } = TimeSpan.FromHours(1);
-    public TimeSpan CleanupInterval { get; set; } = TimeSpan.FromMinutes(15);
+    public string? DirectoryPath { get; set; }              // default: <temp>/powercsharp-disk-cache
+    public int DefaultTtlSeconds { get; set; }              // 0 = no expiry
+    public int MaxEntries { get; set; } = 10000;
+    public bool EnableBackgroundCleanup { get; set; } = true;
+    public int CleanupIntervalSeconds { get; set; } = 300;
+    public bool EnableCrossProcessLocking { get; set; } = false;
 }
+```
+
+### Registration
+
+```csharp
+services.AddCacheDisk(configuration);
 ```
 
 ### Configuration
@@ -258,36 +305,42 @@ public sealed class DiskCacheFeatureOptions
 ```json
 {
   "PowerFeatures": {
-    "Cache": {
-      "Enabled": true,
-      "Provider": "Disk"
-    },
-    "Cache:Disk": {
-      "CacheDirectory": "/var/cache/myapp",
+    "DiskCache": {
+      "DirectoryPath": "/var/cache/myapp",
+      "DefaultTtlSeconds": 7200,
       "MaxEntries": 5000,
-      "DefaultTtl": "02:00:00",
-      "CleanupInterval": "00:30:00"
+      "CleanupIntervalSeconds": 1800
     }
   }
 }
 ```
 
-### `CacheFileKind` file layout
+### File layout
 
 ```
-<CacheDirectory>/
-  <key-hash>.dat       CacheFileKind.Data     — serialised value
-  <key-hash>.meta      CacheFileKind.Metadata — CacheMetadata JSON
-  <key-hash>.lock      CacheFileKind.Lock     — cross-process lock (transient)
+<DirectoryPath>/
+  index.json           keys, timestamps and file names
+  <key-hash>.json      serialized value
 ```
+
+An entry written with a `CacheFileKind` uses the extension of that kind instead of `.json`.
 
 ---
 
-## 5. Two-Layer Gating
+## 5. What Turns the Cache On
 
-| | No package ref | Package ref + flag off | Package ref + flag on |
+| | No provider package | Provider package referenced, not registered | Provider registered |
 |---|---|---|---|
-| **Result** | Absent — no code, no deps | NoOp registered (safe-off) | Active provider registered |
+| **Result** | NoOp, no third-party dependency | NoOp | Provider active |
+
+`AddCacheBitFaster()` and `AddCacheDisk()` register the provider whenever they are called. They do not read `PowerFeatures:Cache:Enabled` or `PowerFeatures:DiskCache:Enabled`. To turn the cache on or off in configuration, check the flag in the host:
+
+```csharp
+if (builder.Configuration.GetValue<bool>("PowerFeatures:Cache:Enabled"))
+{
+    builder.Services.AddCacheBitFaster(builder.Configuration);
+}
+```
 
 ---
 
@@ -305,6 +358,9 @@ builder.Services.AddPowerFeatures(builder.Configuration, options =>
 // Option B: explicit registration (no reflection)
 builder.Services.AddCacheFeature(builder.Configuration);
 
+// Either way, register a provider. Without one, the NoOp default stays active.
+builder.Services.AddCacheBitFaster(builder.Configuration);
+
 var app = builder.Build();
 app.UsePowerFeatures();
 ```
@@ -315,8 +371,8 @@ public class MyService(ICacheService cache)
 {
     public async Task<MyData> GetDataAsync(string key)
     {
-        var result = await cache.GetAsync<MyData>(key);
-        if (result.Hit)
+        var result = await cache.GetWithResultAsync<MyData>(key);
+        if (result.IsSuccess)
             return result.Value!;
 
         var data = await FetchFromSourceAsync(key);

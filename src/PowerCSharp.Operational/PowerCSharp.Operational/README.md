@@ -3,8 +3,8 @@
 ![PowerCSharp Banner](https://raw.githubusercontent.com/marioarce/PowerCSharp/0191ee12092c28ccf5a578e59977583117a3ff00/docs/images/PowerCSharp_Banner.png)
 
 Cross-cutting issue capture, in-app diagnostics, structured logging, disk event-log writing, and
-HTTP retry/circuit-breaker resilience for ASP.NET Core applications — safe to enable or disable at
-any time.
+HTTP retry/circuit-breaker resilience for ASP.NET Core applications — turned on or off in
+configuration.
 
 Pair this package with `PowerCSharp.Operational.Abstractions` (contracts + NoOp) for the
 cross-platform contract surface.

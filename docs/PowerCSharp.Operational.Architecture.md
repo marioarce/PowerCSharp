@@ -10,8 +10,8 @@
 
 `Operational` is a cross-cutting package family: a shared mechanism for issue/error capture,
 in-app diagnostics, structured logging, disk-based event logging, and HTTP resilience — usable
-across any application architecture (Clean, Onion, Hexagonal, monolith), safe to enable/disable at
-any time without destabilizing the host application, and performance-friendly (background
+across any application architecture (Clean, Onion, Hexagonal, monolith), turned on or off in
+configuration without destabilizing the host application, and performance-friendly (background
 processing for anything that touches disk).
 
 ---

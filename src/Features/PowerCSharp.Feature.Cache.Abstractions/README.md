@@ -13,7 +13,7 @@ Framework-agnostic contracts and safe-off NoOp implementations for the PowerCSha
 - `ICacheService` — in-memory cache abstraction (with `GetOrCreate` stampede-safe helpers).
 - `ICacheStore` — low-level cache store abstraction.
 - `IDiskCacheService` — asynchronous disk-backed cache abstraction.
-- `CacheProvider` — backend selector enum.
+- `CacheProvider` — names the cache backends. It does not select one: the provider package you register does.
 - `CacheResult<T>` / `CacheResultReason` — operation result model.
 - `CacheEntryMetadata`, `InMemoryCacheEntryMetadata`, `DiskCacheEntryMetadata`, `CacheFileKind` — metadata types.
 - `NoOpCacheService` / `NoOpDiskCacheService` — safe-off floors so dependents always resolve.

@@ -6,7 +6,7 @@ namespace PowerCSharp.Features.Flags;
 /// <summary>
 /// Resolves flags from <c>appsettings</c> under the <c>PowerFeatures</c> section. A key may be a
 /// scalar (<c>PowerFeatures:&lt;key&gt;</c>) or fall back to its <c>Enabled</c> child
-/// (<c>PowerFeatures:&lt;key&gt;:Enabled</c>). Supports dotted variant keys (e.g. <c>Cache:Provider</c>).
+/// (<c>PowerFeatures:&lt;key&gt;:Enabled</c>). Supports dotted variant keys (e.g. <c>Cache:Capacity</c>).
 /// </summary>
 public sealed class ConfigurationFeatureFlagProvider : IFeatureFlagProvider
 {

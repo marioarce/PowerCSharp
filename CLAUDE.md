@@ -72,7 +72,7 @@ PowerCSharp.Compatibility                   standalone .NET Framework layer (net
 --- Features Framework (independent versioning family) ---
 PowerCSharp.Features.Abstractions           pure contracts, zero third-party deps
   └─ PowerCSharp.Features                   engine: discovery, flag resolution, DI orchestration
-       └─ PowerCSharp.BuiltInFeatures       Group 1 bundle (CORS today; runtime-flag toggled only)
+       └─ PowerCSharp.BuiltInFeatures       Group 1 bundle (CORS today; configuration flag only)
 
 --- Cache Feature Family (independent versioning family) ---
 PowerCSharp.Feature.Cache.Abstractions      cache contracts + NoOp (netstandard2.0 + net8.0)

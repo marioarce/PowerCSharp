@@ -86,7 +86,7 @@ The engine composes a **composite resolver** from all registered providers in th
 ```json
 {
   "PowerFeatures": {
-    "Cache":    { "Enabled": true, "Provider": "BitFaster", "Capacity": 1000 },
+    "Cache":    { "Enabled": true, "Capacity": 1000 },
     "Cors":     { "Enabled": true, "AllowedOrigins": [ "https://example.com" ] },
     "Sitecore": { "Enabled": false }
   }
@@ -97,7 +97,7 @@ The engine composes a **composite resolver** from all registered providers in th
 
 ```
 POWERFEATURES__CACHE__ENABLED=true
-POWERFEATURES__CACHE__PROVIDER=BitFaster
+POWERFEATURES__CACHE__CAPACITY=5000
 ```
 
 ---

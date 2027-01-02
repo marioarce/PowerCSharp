@@ -19,7 +19,7 @@ builder.Services
 ```json
 {
   "PowerFeatures": {
-    "Cache": { "Enabled": true, "Provider": "BitFaster", "Capacity": 1000 }
+    "Cache": { "Enabled": true, "Capacity": 1000 }
   }
 }
 ```
@@ -33,7 +33,8 @@ and `GetOrCreate` calls the factory again. Without a `ttl`, an entry stays until
 ## Isolation
 
 - Don't reference this package → `BitFaster.Caching` is absent from the dependency tree (Layer 1).
-- Reference it but disable the flag → the NoOp floor from `PowerCSharp.Feature.Cache.Abstractions` is used (Layer 2).
+- Reference it but don't call `AddCacheBitFaster(...)` → the NoOp floor from `PowerCSharp.Feature.Cache.Abstractions` is used.
+- `AddCacheBitFaster(...)` does not read `PowerFeatures:Cache:Enabled`. To let configuration decide, check the flag before you call it.
 
 ## Provider-only usage
 
@@ -50,4 +51,4 @@ services.AddCacheBitFaster(configuration);
 
 - **Package ID:** `PowerCSharp.Feature.Cache.BitFaster`
 - **Depends on:** `PowerCSharp.Feature.Cache.Abstractions` + `BitFaster.Caching`
-- **Activate:** `PowerFeatures:Cache:Provider = BitFaster` or call `AddCacheBitFaster(...)`
+- **Activate:** call `AddCacheBitFaster(...)`

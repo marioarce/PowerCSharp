@@ -4,11 +4,11 @@
 
 Cache feature module, options, and ASP.NET Core wiring — **no third-party dependencies**.
 
-Pair this package with `PowerCSharp.Feature.Cache.Abstractions` (contracts + NoOp) and a provider package (e.g. `PowerCSharp.Feature.Cache.BitFaster`) to choose a backend.
+Pair this package with `PowerCSharp.Feature.Cache.Abstractions` (contracts + NoOp) and a provider package (e.g. `PowerCSharp.Feature.Cache.BitFaster`) to store data. The registration call, such as `AddCacheBitFaster()`, chooses the backend.
 
 ## Contents
 
-- **`CacheFeatureOptions`** — options bound from `PowerFeatures:Cache` (variant `Provider` selects the backend).
+- **`CacheFeatureOptions`** — options bound from `PowerFeatures:Cache`.
 - **`CacheFeatureModule`** — auto-discoverable module; registers a NoOp floor so dependents always resolve.
 - **`AddCacheFeature`** — explicit registration extension.
 
@@ -31,7 +31,7 @@ builder.Services
 ```json
 {
   "PowerFeatures": {
-    "Cache": { "Enabled": true, "Provider": "BitFaster", "Capacity": 1000 }
+    "Cache": { "Enabled": true, "Capacity": 1000 }
   }
 }
 ```

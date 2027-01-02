@@ -1,8 +1,8 @@
 ﻿namespace PowerCSharp.Feature.Cache.Abstractions.Enums;
 
 /// <summary>
-/// Selects the cache backend. Drives provider selection via the <c>PowerFeatures:Cache:Provider</c>
-/// variant flag. Provider implementations live in their own packages.
+/// Names the cache backends. It does not select one: the provider package registered by the host does.
+/// Provider implementations live in their own packages.
 /// </summary>
 public enum CacheProvider
 {

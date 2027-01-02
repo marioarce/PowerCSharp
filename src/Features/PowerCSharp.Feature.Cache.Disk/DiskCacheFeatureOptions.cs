@@ -23,6 +23,6 @@ public sealed class DiskCacheFeatureOptions : FeatureOptionsBase
     /// <summary>Interval in seconds between background cleanup passes (default: 5 minutes).</summary>
     public int CleanupIntervalSeconds { get; set; } = 300;
 
-    /// <summary>Whether cross-process file locking is enabled. Disabling improves performance in single-process scenarios.</summary>
+    /// <summary>Whether to take named mutexes around reads and writes. This does not coordinate separate processes yet, so keep it off.</summary>
     public bool EnableCrossProcessLocking { get; set; } = false;
 }

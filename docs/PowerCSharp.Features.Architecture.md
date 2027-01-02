@@ -1,6 +1,6 @@
 # PowerCSharp Features — Architecture
 
-> **Status:** Architecture specification. Defines the Feature & Feature-Flag mechanism for PowerCSharp: how reusable capabilities are packaged, discovered, gated (build-time + runtime), configured, and registered into a host application's DI container and request pipeline.
+> **Status:** Architecture specification. Defines the Feature & Feature-Flag mechanism for PowerCSharp: how reusable capabilities are packaged, discovered, gated (package reference + configuration flag), configured, and registered into a host application's DI container and request pipeline.
 
 ---
 
@@ -12,7 +12,7 @@ The Features system turns reusable capabilities (cache, sanitization, observabil
 - **Toggleable** — features enable/disable via flags without code changes in the host.
 - **Dependency-isolated** — a feature that pulls a third-party library (e.g. BitFaster, Sitecore SDK) must not impose that dependency on apps that don't use it.
 - **Composable** — features register into a single host integration point with deterministic ordering.
-- **Observable** — the resolved feature state (enabled/disabled/skipped) is inspectable at startup and at runtime.
+- **Observable** — the resolved feature state (enabled or disabled) is inspectable in the startup log and through an opt-in endpoint.
 - **Convention over configuration** — sensible defaults; advanced scenarios remain possible via explicit hooks.
 
 ---
@@ -21,10 +21,10 @@ The Features system turns reusable capabilities (cache, sanitization, observabil
 
 | Tier | Name | Packaging | Gating | Third-party deps |
 |---|---|---|---|---|
-| **Group 1** | **Built-in Features** | One bundle package (`PowerCSharp.BuiltInFeatures`) | Runtime flag only | None isolated — only framework/ASP.NET Core |
-| **Group 2** | **Pluggable Features** | One package (or family) each (`PowerCSharp.Feature.<Name>`) | Two-layer: package reference + runtime flag | Isolated per package |
+| **Group 1** | **Built-in Features** | One bundle package (`PowerCSharp.BuiltInFeatures`) | Configuration flag only | None isolated — only framework/ASP.NET Core |
+| **Group 2** | **Pluggable Features** | One package (or family) each (`PowerCSharp.Feature.<Name>`) | Two-layer: package reference + configuration flag | Isolated per package |
 
-**Built-in Features** are lightweight ASP.NET Core / pipeline / app capabilities (CORS, correlation ID, exception handling, security headers, health checks, sanitization, JWT wiring). They ship together and are toggled purely at runtime.
+**Built-in Features** are lightweight ASP.NET Core / pipeline / app capabilities (CORS, correlation ID, exception handling, security headers, health checks, sanitization, JWT wiring). They ship together and are turned on or off in configuration. Flags are read once, at startup.
 
 **Pluggable Features** are complex and/or third-party-bearing capabilities (Cache, Sitecore, Sentry, OpenTelemetry, AWS Secrets). Each is its own package so its dependencies only enter an app that explicitly references it.
 
@@ -167,22 +167,24 @@ Discovery is **opt-in per assembly** — the host declares which assemblies to s
 
 ## 6. Two-Layer Gating
 
-Pluggable Features (Group 2) are gated by two independent layers; both must pass for a feature to run.
+Pluggable Features (Group 2) have two independent layers: the package reference and the flag.
 
 ### Layer 1 — Build-time (dependency isolation)
 If the host does **not** reference `PowerCSharp.Feature.<Name>` (and its `.Provider` impl), the module type and all of its third-party dependencies are simply **absent** from the dependency tree — zero code, zero transitive packages. This is the **primary** isolation mechanism.
 
-### Layer 2 — Runtime (flag)
-If a feature package **is** referenced but its flag is **off**, the module is discovered but its `ConfigureServices` is **skipped**. Where dependents need a binding regardless, the feature registers a **NoOp implementation** so resolution stays safe (mirrors the proven `NoOpDiskCacheService` fallback pattern from the source project).
+### Layer 2 — Configuration (flag)
+If a feature package **is** referenced but its flag is **off**, the module is still discovered and `AddPowerFeatures` still calls its `ConfigureServices`. The module reads the flag and decides what to register, usually a **NoOp implementation**, so resolution stays safe. `UsePowerFeatures` skips `ConfigurePipeline` for that module.
+
+The flag covers only what the module registers. A cache provider registered by the host, for example with `AddCacheBitFaster()`, stays active when `PowerFeatures:Cache:Enabled` is `false`. See [the Cache page](PowerCSharp.Feature.Cache.md).
 
 ```
 Reference package?   Flag enabled?   Result
        No                 —          Absent: no code, no deps
-       Yes                No         Discovered, skipped; optional NoOp registered
-       Yes                Yes        Active: ConfigureServices + ConfigurePipeline run
+       Yes                No         ConfigureServices runs, the module registers inert or NoOp services; no ConfigurePipeline
+       Yes                Yes        ConfigureServices and ConfigurePipeline run
 ```
 
-**Built-in Features use Layer 2 only** — they always ship in the bundle and are runtime-toggled.
+**Built-in Features use Layer 2 only** — they always ship in the bundle and are turned on or off in configuration.
 
 ---
 
@@ -193,7 +195,7 @@ Reference package?   Flag enabled?   Result
 ```json
 {
   "PowerFeatures": {
-    "Cache":    { "Enabled": true,  "Provider": "BitFaster", "Capacity": 1000 },
+    "Cache":    { "Enabled": true,  "Capacity": 1000 },
     "Sitecore": { "Enabled": false }
   }
 }
@@ -209,7 +211,7 @@ Reference package?   Flag enabled?   Result
 
 - The engine composes all registered providers into a **composite resolver**. A default install wires only the `ConfigurationFeatureFlagProvider` (appsettings) + the environment-variable provider.
 - A single feature can require **both** appsettings (simple flags/options) **and** its own provider (e.g. a feature that reads a secret to decide availability). It registers an additional provider scoped to its feature key.
-- **Variants/values** (not just on/off) are first-class — used for provider selection and multivariate config (e.g. `Cache:Provider = BitFaster | Memory`).
+- **Variants/values** (not just on/off) are first-class — used for multivariate config (e.g. `Cache:Capacity = 1000`).
 
 See `PowerCSharp.Features.FlagReference.md` for the full schema, precedence rules, and provider integration.
 
@@ -238,7 +240,7 @@ app.UsePowerFeatures();   // applies enabled features' middleware in Order
 2. Discovers `IFeatureModule`s in the opted-in assemblies (+ any explicitly added).
 3. Filters modules by resolved enabled-state.
 4. Invokes each enabled module's `ConfigureServices`.
-5. Records a `FeatureRegistry` capturing every feature's state: **discovered / enabled / skipped / NoOp**, plus the **source** of its flag value.
+5. Records a `FeatureRegistry` capturing every feature's state: **key, tier, order, enabled or not, package and version**, plus the **source** of its flag value.
 
 **`UsePowerFeatures`**:
 - Invokes `ConfigurePipeline` for each enabled, middleware-bearing feature in ascending `Order`.

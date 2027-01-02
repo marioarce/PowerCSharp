@@ -1,6 +1,6 @@
 # PowerCSharp.BuiltInFeatures — API Reference
 
-> Bundle of lightweight, runtime-flag-toggled ASP.NET Core capabilities. Toggled via `PowerFeatures:<Key>:Enabled`. Any built-in can be disabled and replaced by a custom Pluggable Feature.
+> Bundle of lightweight ASP.NET Core capabilities. Each one is turned on or off in configuration via `PowerFeatures:<Key>:Enabled`. Any built-in can be disabled and replaced by a custom Pluggable Feature.
 
 ---
 
@@ -22,7 +22,7 @@ Built-in Features (Group 1) are low-complexity ASP.NET Core / pipeline capabilit
 
 - Ship together in a single bundle package.
 - Carry **no third-party dependencies** — only ASP.NET Core framework references.
-- Are gated by **runtime flag only** (no package-reference gating).
+- Are gated by **configuration flag only** (no package-reference gating).
 - Can each be **disabled and replaced** by a custom Pluggable Feature that provides the same `FeatureKey`.
 
 ---

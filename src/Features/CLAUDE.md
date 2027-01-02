@@ -17,8 +17,8 @@ narrowly scoped, heavily tested, and called out explicitly as `<risk>` in your r
 
 | Tier | Package | Gating | Third-party deps |
 |---|---|---|---|
-| Group 1 — Built-in | `PowerCSharp.BuiltInFeatures` | Runtime flag only | None isolated (framework/ASP.NET Core only) |
-| Group 2 — Pluggable | `PowerCSharp.Feature.<Name>[.Provider]` | Package reference **and** runtime flag | Isolated per package |
+| Group 1 — Built-in | `PowerCSharp.BuiltInFeatures` | Configuration flag only | None isolated (framework/ASP.NET Core only) |
+| Group 2 — Pluggable | `PowerCSharp.Feature.<Name>[.Provider]` | Package reference **and** configuration flag | Isolated per package |
 
 Any Built-in Feature can be disabled and replaced by a custom Pluggable Feature. Do not add a
 third-party dependency to `PowerCSharp.BuiltInFeatures` — that would violate the tier's contract;
