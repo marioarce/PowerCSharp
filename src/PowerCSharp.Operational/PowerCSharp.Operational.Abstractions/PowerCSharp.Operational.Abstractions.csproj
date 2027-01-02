@@ -10,9 +10,9 @@
     <PackageId>PowerCSharp.Operational.Abstractions</PackageId>
     <PackageVersion>$(PowerCSharpOperationalVersion)</PackageVersion>
     <Title>PowerCSharp Operational - Abstractions</Title>
-    <Description>Framework-agnostic contracts and NoOp floors for PowerCSharp Operational: cross-cutting issue capture, diagnostics, and logging primitives usable in any application architecture. Targets netstandard2.0 and net8.0. No ASP.NET Core dependency, fully usable without DI or feature registration.</Description>
+    <Description>Contracts and NoOp defaults for issue capture, diagnostics and logging. Works in any application architecture, without dependency injection or feature registration. Targets netstandard2.0 and net8.0. No ASP.NET Core dependency.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageIcon>PowerCSharp_NuGet_Icon.png</PackageIcon>
+    <PackageIcon>PowerCSharp.Operational.Abstractions.png</PackageIcon>
     <PackageTags>csharp;dotnet;operational;diagnostics;logging;cross-cutting;abstractions;clean-architecture</PackageTags>
   </PropertyGroup>
 
@@ -27,7 +27,7 @@
 
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="\" />
-    <None Include="..\..\..\docs\images\PowerCSharp_NuGet_Icon.png" Pack="true" PackagePath="\" />
+    <None Include="..\..\..\docs\images\nuget\PowerCSharp.Operational.Abstractions.png" Pack="true" PackagePath="\" />
   </ItemGroup>
 
 </Project>

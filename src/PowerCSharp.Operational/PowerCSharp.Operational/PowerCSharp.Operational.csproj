@@ -10,9 +10,9 @@
     <PackageId>PowerCSharp.Operational</PackageId>
     <PackageVersion>$(PowerCSharpOperationalVersion)</PackageVersion>
     <Title>PowerCSharp Operational</Title>
-    <Description>Cross-cutting issue capture, diagnostics, structured logging, disk event-log writing, and HTTP retry/circuit-breaker resilience for ASP.NET Core (net8.0). Safe to enable/disable at any time — NoOp by default via PowerCSharp.Operational.Abstractions.</Description>
+    <Description>Diagnostics, issue capture, logging and HTTP resilience for ASP.NET Core. Includes disk event logs, retries and a circuit breaker. Turned on or off in configuration. Targets net8.0.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageIcon>PowerCSharp_NuGet_Icon.png</PackageIcon>
+    <PackageIcon>PowerCSharp.Operational.png</PackageIcon>
     <PackageTags>csharp;dotnet;operational;diagnostics;logging;resilience;retry;clean-architecture</PackageTags>
   </PropertyGroup>
 
@@ -33,7 +33,7 @@
 
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="\" />
-    <None Include="..\..\..\docs\images\PowerCSharp_NuGet_Icon.png" Pack="true" PackagePath="\" />
+    <None Include="..\..\..\docs\images\nuget\PowerCSharp.Operational.png" Pack="true" PackagePath="\" />
   </ItemGroup>
 
 </Project>
