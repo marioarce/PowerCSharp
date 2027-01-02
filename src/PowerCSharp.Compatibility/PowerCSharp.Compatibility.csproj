@@ -34,9 +34,9 @@
     <PackageId>PowerCSharp.Compatibility</PackageId>
     <PackageVersion>$(PowerCSharpCompatibilityVersion)</PackageVersion>
     <Title>PowerCSharp Compatibility</Title>
-    <Description>.NET Framework compatibility layer for PowerCSharp with System.Web dependencies</Description>
+    <Description>PowerCSharp for .NET Framework projects that use System.Web.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageIcon>PowerCSharp_NuGet_Icon.png</PackageIcon>
+    <PackageIcon>PowerCSharp.Compatibility.png</PackageIcon>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/marioarce/PowerCSharp</PackageProjectUrl>
     <RepositoryUrl>https://github.com/marioarce/PowerCSharp</RepositoryUrl>
@@ -46,7 +46,7 @@
 
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="\" />
-    <None Include="..\..\docs\images\PowerCSharp_NuGet_Icon.png" Pack="true" PackagePath="\" />
+    <None Include="..\..\docs\images\nuget\PowerCSharp.Compatibility.png" Pack="true" PackagePath="\" />
   </ItemGroup>
 
   

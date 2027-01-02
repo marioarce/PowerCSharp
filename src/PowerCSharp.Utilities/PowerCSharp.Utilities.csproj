@@ -19,7 +19,7 @@
     <PackageId>PowerCSharp.Utilities</PackageId>
     <PackageVersion>$(PowerCSharpVersion)</PackageVersion>
     <Title>PowerCSharp Utilities</Title>
-    <Description>Utility classes and helper methods for common programming tasks</Description>
+    <Description>Utility classes for everyday C# tasks.</Description>
     <Authors>Mario Arce</Authors>
     <Copyright>Copyright © Mario Arce 2026</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
@@ -31,12 +31,12 @@
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageIcon>PowerCSharp_NuGet_Icon.png</PackageIcon>
+    <PackageIcon>PowerCSharp.Utilities.png</PackageIcon>
   </PropertyGroup>
 
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="\" />
-    <None Include="..\..\docs\images\PowerCSharp_NuGet_Icon.png" Pack="true" PackagePath="\" />
+    <None Include="..\..\docs\images\nuget\PowerCSharp.Utilities.png" Pack="true" PackagePath="\" />
   </ItemGroup>
 
 </Project>

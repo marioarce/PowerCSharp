@@ -22,9 +22,9 @@
     <PackageId>PowerCSharp.Extensions</PackageId>
     <PackageVersion>$(PowerCSharpVersion)</PackageVersion>
     <Title>PowerCSharp Extensions</Title>
-    <Description>Extension methods for common .NET types to enhance productivity</Description>
+    <Description>Extension methods for common .NET types.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageIcon>PowerCSharp_NuGet_Icon.png</PackageIcon>
+    <PackageIcon>PowerCSharp.Extensions.png</PackageIcon>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/marioarce/PowerCSharp</PackageProjectUrl>
     <RepositoryUrl>https://github.com/marioarce/PowerCSharp</RepositoryUrl>
@@ -34,7 +34,7 @@
 
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="\" />
-    <None Include="..\..\docs\images\PowerCSharp_NuGet_Icon.png" Pack="true" PackagePath="\" />
+    <None Include="..\..\docs\images\nuget\PowerCSharp.Extensions.png" Pack="true" PackagePath="\" />
   </ItemGroup>
 
 </Project>

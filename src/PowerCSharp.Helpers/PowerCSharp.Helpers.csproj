@@ -18,7 +18,7 @@
     <PackageId>PowerCSharp.Helpers</PackageId>
     <PackageVersion>$(PowerCSharpVersion)</PackageVersion>
     <Title>PowerCSharp Helpers</Title>
-    <Description>Helper classes and methods for specialized programming tasks</Description>
+    <Description>Helper classes for specialized C# tasks.</Description>
     <Authors>Mario Arce</Authors>
     <Copyright>Copyright © Mario Arce 2026</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
@@ -30,12 +30,12 @@
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageIcon>PowerCSharp_NuGet_Icon.png</PackageIcon>
+    <PackageIcon>PowerCSharp.Helpers.png</PackageIcon>
   </PropertyGroup>
 
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="\" />
-    <None Include="..\..\docs\images\PowerCSharp_NuGet_Icon.png" Pack="true" PackagePath="\" />
+    <None Include="..\..\docs\images\nuget\PowerCSharp.Helpers.png" Pack="true" PackagePath="\" />
   </ItemGroup>
 
 </Project>

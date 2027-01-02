@@ -10,9 +10,9 @@
     <PackageId>PowerCSharp.Features</PackageId>
     <PackageVersion>$(PowerCSharpFeaturesVersion)</PackageVersion>
     <Title>PowerCSharp Features</Title>
-    <Description>The PowerCSharp Features engine: feature discovery (hybrid auto-scan + explicit), composite flag resolution, DI orchestration, a feature registry, and diagnostics. Entry points: AddPowerFeatures() / UsePowerFeatures().</Description>
+    <Description>Reads feature flags at startup and registers the features that are on. Includes feature discovery (automatic or explicit), flag resolution, a feature registry and diagnostics. Entry points: AddPowerFeatures() and UsePowerFeatures().</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageIcon>PowerCSharp_NuGet_Icon.png</PackageIcon>
+    <PackageIcon>PowerCSharp.Features.png</PackageIcon>
     <PackageTags>csharp;dotnet;features;feature-flags;dependency-injection;aspnetcore;clean-architecture</PackageTags>
   </PropertyGroup>
 
@@ -26,7 +26,7 @@
 
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="\" />
-    <None Include="..\..\..\docs\images\PowerCSharp_NuGet_Icon.png" Pack="true" PackagePath="\" />
+    <None Include="..\..\..\docs\images\nuget\PowerCSharp.Features.png" Pack="true" PackagePath="\" />
   </ItemGroup>
 
 </Project>

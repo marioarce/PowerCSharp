@@ -10,9 +10,9 @@
     <PackageId>PowerCSharp.Feature.Cache.Abstractions</PackageId>
     <PackageVersion>$(PowerCSharpFeatureCacheVersion)</PackageVersion>
     <Title>PowerCSharp Cache Feature - Abstractions</Title>
-    <Description>Framework-agnostic cache contracts and NoOp floors for the PowerCSharp Cache feature: ICacheService, IDiskCacheService, CacheProvider and NoOp implementations. Targets netstandard2.0 and net8.0 so providers can run on .NET Framework and .NET Core. No ASP.NET Core dependency.</Description>
+    <Description>Cache contracts and the NoOp default. Includes ICacheService, IDiskCacheService and the result and metadata types. Targets netstandard2.0 and net8.0, so providers can run on .NET Framework and .NET. No ASP.NET Core dependency.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageIcon>PowerCSharp_NuGet_Icon.png</PackageIcon>
+    <PackageIcon>PowerCSharp.Feature.Cache.Abstractions.png</PackageIcon>
     <PackageTags>csharp;dotnet;features;feature-flags;cache;abstractions;clean-architecture</PackageTags>
   </PropertyGroup>
 
@@ -28,7 +28,7 @@
 
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="\" />
-    <None Include="..\..\..\docs\images\PowerCSharp_NuGet_Icon.png" Pack="true" PackagePath="\" />
+    <None Include="..\..\..\docs\images\nuget\PowerCSharp.Feature.Cache.Abstractions.png" Pack="true" PackagePath="\" />
   </ItemGroup>
 
 </Project>
