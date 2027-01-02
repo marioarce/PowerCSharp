@@ -34,7 +34,7 @@ PowerCSharp is a comprehensive library of extension methods, utilities, and help
 
 ### What's New in v2.0.0:
 - **Features Framework**: Brand-new `PowerCSharp.Features` engine — hybrid auto-scan + explicit module discovery, composite flag resolution (config → env vars → overrides), DI orchestration, opt-in diagnostics endpoint
-- **Built-in Features**: `PowerCSharp.BuiltInFeatures` bundle — runtime-flag-toggled ASP.NET Core capabilities (CORS), toggled via `PowerFeatures:<Key>:Enabled`
+- **Built-in Features**: `PowerCSharp.BuiltInFeatures` bundle — ASP.NET Core capabilities (CORS), each turned on or off in configuration via `PowerFeatures:<Key>:Enabled`
 - **Cache Feature Family**: `PowerCSharp.Feature.Cache` (module + options), `PowerCSharp.Feature.Cache.Abstractions` (contracts + NoOp, `netstandard2.0` + `net8.0`), `PowerCSharp.Feature.Cache.BitFaster` (BitFaster-backed LRU), `PowerCSharp.Feature.Cache.Disk` (disk-backed LRU with cross-process locking)
 - **Sanitization Feature Family**: `PowerCSharp.Feature.Sanitization.Abstractions` (engine + contracts + NoOp, `netstandard2.0` + `net8.0`) and `PowerCSharp.Feature.Sanitization` (module + options) — log injection (CWE-117), file-path traversal (CWE-22), sensitive-data masking (CWE-200), and regex-injection/ReDoS validation (CWE-400/CWE-730)
 - **Operational Package Family**: `PowerCSharp.Operational.Abstractions` (contracts + NoOp, `netstandard2.0` + `net8.0`) and `PowerCSharp.Operational` (net8.0) — cross-cutting issue capture, in-app diagnostics, structured logging, disk event-log writing, and HTTP retry/circuit-breaker resilience. Optional `PowerCSharp.Features` integration; usable standalone.
@@ -59,7 +59,7 @@ PowerCSharp is organized into focused, independently versioned packages.
 
 - **[PowerCSharp.Features.Abstractions](src/Features/PowerCSharp.Features.Abstractions/README.md)** - Contracts only: `IFeatureModule`, `IFeatureFlagProvider`, `FeatureOptionsBase`, `FeatureDescriptor`. Zero third-party dependencies.
 - **[PowerCSharp.Features](src/Features/PowerCSharp.Features/README.md)** - The engine: assembly discovery, composite flag resolution, DI orchestration, feature registry, and diagnostics. Entry points: `AddPowerFeatures()` / `UsePowerFeatures()`.
-- **[PowerCSharp.BuiltInFeatures](src/Features/PowerCSharp.BuiltInFeatures/README.md)** - Bundle of lightweight, runtime-toggled ASP.NET Core capabilities (CORS). Toggle via `PowerFeatures:<Key>:Enabled`.
+- **[PowerCSharp.BuiltInFeatures](src/Features/PowerCSharp.BuiltInFeatures/README.md)** - Bundle of lightweight ASP.NET Core capabilities (CORS), each turned on or off in configuration via `PowerFeatures:<Key>:Enabled`.
 
 ### Cache Feature Family (`v1.3.5`)
 
@@ -235,7 +235,7 @@ app.UsePowerFeatures();
 {
   "PowerFeatures": {
     "Cors": { "Enabled": true, "AllowedOrigins": [ "https://example.com" ] },
-    "Cache": { "Enabled": true, "Provider": "BitFaster", "Capacity": 1000 }
+    "Cache": { "Enabled": true, "Capacity": 1000 }
   }
 }
 ```
@@ -245,13 +245,14 @@ Flag resolution order (highest precedence first): explicit code override → cus
 ### Cache Feature (PowerCSharp.Feature.Cache + provider)
 
 ```csharp
-// Resolves to the active provider (BitFaster or Disk) or NoOp if disabled.
+// Resolves to the in-memory provider you registered with AddCacheBitFaster(), or to the NoOp default.
+// The disk provider has its own contract: IDiskCacheService.
 var cache = app.Services.GetRequiredService<ICacheService>();
 
 await cache.SetAsync("key", myObject, TimeSpan.FromMinutes(5));
-var result = await cache.GetAsync<MyObject>("key");
+var result = await cache.GetWithResultAsync<MyObject>("key");
 
-if (result.Hit)
+if (result.IsSuccess)
     Console.WriteLine(result.Value);
 ```
 
