@@ -23,6 +23,6 @@ public sealed class DiskCacheFeatureOptions : FeatureOptionsBase
     /// <summary>Interval in seconds between background cleanup passes (default: 5 minutes).</summary>
     public int CleanupIntervalSeconds { get; set; } = 300;
 
-    /// <summary>Whether to take named mutexes around reads and writes. This does not coordinate separate processes yet, so keep it off.</summary>
+    /// <summary>Whether processes on the same machine can share <see cref="DirectoryPath"/>. Turn it on in all of them. Every operation then takes a named mutex and reads the index file again, so it is slower.</summary>
     public bool EnableCrossProcessLocking { get; set; } = false;
 }

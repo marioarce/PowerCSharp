@@ -69,6 +69,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PowerCSharp.Operational.Tes
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PowerCSharp.Compatibility", "src\PowerCSharp.Compatibility\PowerCSharp.Compatibility.csproj", "{A95CDFDE-698B-4217-8C43-E9D56E87BFEF}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PowerCSharp.Feature.Cache.Disk.TestWorker", "tests\PowerCSharp.Feature.Cache.Disk.TestWorker\PowerCSharp.Feature.Cache.Disk.TestWorker.csproj", "{DAABB3E8-BDA8-4B7F-8527-AF872C3EF40E}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -186,6 +188,10 @@ Global
 		{A95CDFDE-698B-4217-8C43-E9D56E87BFEF}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{A95CDFDE-698B-4217-8C43-E9D56E87BFEF}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{A95CDFDE-698B-4217-8C43-E9D56E87BFEF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DAABB3E8-BDA8-4B7F-8527-AF872C3EF40E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DAABB3E8-BDA8-4B7F-8527-AF872C3EF40E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DAABB3E8-BDA8-4B7F-8527-AF872C3EF40E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DAABB3E8-BDA8-4B7F-8527-AF872C3EF40E}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{73835311-BC0A-4107-9E6D-4950DF565C46} = {493BDE4C-2EBA-49EE-BF44-10AAB73634D6}
@@ -218,5 +224,6 @@ Global
 		{8175E456-92E7-4A2C-97DF-1DFFC14C5737} = {73CB515B-D195-472C-856B-DC6B46374EC7}
 		{3B5C8108-0149-4E88-9B87-AE927CF9D67C} = {8507D629-2649-468E-8345-212CFC547FA8}
 		{A95CDFDE-698B-4217-8C43-E9D56E87BFEF} = {493BDE4C-2EBA-49EE-BF44-10AAB73634D6}
+		{DAABB3E8-BDA8-4B7F-8527-AF872C3EF40E} = {8507D629-2649-468E-8345-212CFC547FA8}
 	EndGlobalSection
 EndGlobal

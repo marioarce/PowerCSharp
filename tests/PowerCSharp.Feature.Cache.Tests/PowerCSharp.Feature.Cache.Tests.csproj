@@ -25,6 +25,7 @@
     <ProjectReference Include="..\..\src\Features\PowerCSharp.Feature.Cache.BitFaster\PowerCSharp.Feature.Cache.BitFaster.csproj" />
     <ProjectReference Include="..\..\src\Features\PowerCSharp.Features\PowerCSharp.Features.csproj" />
     <ProjectReference Include="..\..\src\Features\PowerCSharp.Feature.Cache.Disk\PowerCSharp.Feature.Cache.Disk.csproj" />
+    <ProjectReference Include="..\PowerCSharp.Feature.Cache.Disk.TestWorker\PowerCSharp.Feature.Cache.Disk.TestWorker.csproj" />
   </ItemGroup>
 
 </Project>

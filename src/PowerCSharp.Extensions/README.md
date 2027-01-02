@@ -1,13 +1,16 @@
 # PowerCSharp.Extensions
 
-![PowerCSharp Banner](https://raw.githubusercontent.com/marioarce/PowerCSharp/0191ee12092c28ccf5a578e59977583117a3ff00/docs/images/PowerCSharp_Banner.png)
+![PowerCSharp](https://raw.githubusercontent.com/marioarce/PowerCSharp/develop/docs/images/covers/powercsharp-light.png)
 
-[![PowerCSharp.Extensions](https://img.shields.io/badge/PowerCSharp.Extensions-v0.3.0-blue.svg)](https://github.com/marioarce/PowerCSharp)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Extensions.svg)](https://www.nuget.org/packages/PowerCSharp.Extensions)
-[![NuGet Downloads](https://img.shields.io/nuget/dt/PowerCSharp.Extensions.svg)](https://www.nuget.org/packages/PowerCSharp.Extensions)
+[![Build](https://github.com/marioarce/PowerCSharp/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/marioarce/PowerCSharp/actions)
+[![Coverage](https://codecov.io/gh/marioarce/PowerCSharp/branch/main/graph/badge.svg)](https://codecov.io/gh/marioarce/PowerCSharp)
+[![License: MIT](https://img.shields.io/badge/License-MIT-6A35F2.svg)](https://opensource.org/licenses/MIT)
+[![Downloads](https://img.shields.io/nuget/dt/PowerCSharp.Extensions.svg)](https://www.nuget.org/packages/PowerCSharp.Extensions)
 
-Cross-platform extension methods for .NET developers that enhance productivity and simplify common programming tasks. This package contains over 100 extension methods organized into logical categories, compatible with both modern .NET and .NET Standard 2.0.
+Extension methods for common .NET types.
+
+This package contains over 100 extension methods organized into logical categories, compatible with both modern .NET and .NET Standard 2.0.
 
 **Recent Improvements (v0.3.0):**
 - **Package Separation**: ASP.NET Core extensions moved to dedicated package for cleaner dependencies
@@ -18,13 +21,12 @@ Cross-platform extension methods for .NET developers that enhance productivity a
 ## 📦 Package Information
 
 - **Package ID:** `PowerCSharp.Extensions`
-- **Version:** 0.3.0
 - **Target Frameworks:** .NET 8.0, .NET Standard 2.0
 - **Dependencies:** 
   - `PowerCSharp.Core` (for shared interfaces)
   - `System.Linq.Dynamic.Core` v1.7.2 (for dynamic LINQ)
   - `Ben.Demystifier` v0.4.1 (for enhanced exception demystification)
-  - `System.Text.Json` v10.0.8 (for JSON processing)
+  - `System.Text.Json` v10.0.16 (for JSON processing)
 
 **Note:** ASP.NET Core specific extensions (Configuration, URI manipulation) are now available in the separate `PowerCSharp.Extensions.AspNetCore` package.
 

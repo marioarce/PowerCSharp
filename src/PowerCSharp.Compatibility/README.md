@@ -1,23 +1,23 @@
 # PowerCSharp.Compatibility
 
-![PowerCSharp Banner](https://raw.githubusercontent.com/marioarce/PowerCSharp/0191ee12092c28ccf5a578e59977583117a3ff00/docs/images/PowerCSharp_Banner.png)
+![PowerCSharp](https://raw.githubusercontent.com/marioarce/PowerCSharp/develop/docs/images/covers/powercsharp-light.png)
 
-[![PowerCSharp.Compatibility](https://img.shields.io/badge/PowerCSharp.Compatibility-v0.1.0-blue.svg)](https://github.com/marioarce/PowerCSharp)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Compatibility.svg)](https://www.nuget.org/packages/PowerCSharp.Compatibility)
-[![NuGet Downloads](https://img.shields.io/nuget/dt/PowerCSharp.Compatibility.svg)](https://www.nuget.org/packages/PowerCSharp.Compatibility)
+[![License: MIT](https://img.shields.io/badge/License-MIT-6A35F2.svg)](https://opensource.org/licenses/MIT)
+[![Downloads](https://img.shields.io/nuget/dt/PowerCSharp.Compatibility.svg)](https://www.nuget.org/packages/PowerCSharp.Compatibility)
 
-**.NET Framework compatibility layer for PowerCSharp** - Essential utilities and extensions for legacy .NET Framework applications with System.Web dependencies. This package provides a seamless migration path from .NET Framework to modern .NET while maintaining compatibility with existing PowerCSharp interfaces.
+PowerCSharp for .NET Framework projects that use System.Web.
+
+Essential utilities and extensions for legacy .NET Framework applications with System.Web dependencies. This package provides a seamless migration path from .NET Framework to modern .NET while maintaining compatibility with existing PowerCSharp interfaces.
 
 > **⚠️ .NET Framework Exclusive**: This package is specifically designed for .NET Framework applications (4.6.2, 4.7.2, 4.8) and includes System.Web dependencies. For modern .NET applications, use other PowerCSharp packages.
 
 ## 📦 Package Information
 
 - **Package ID:** `PowerCSharp.Compatibility`
-- **Version:** 0.1.0
 - **Target Frameworks:** .NET Framework 4.6.2, 4.7.2, 4.8
 - **Dependencies:** 
-  - `System.Text.Json` v10.0.8 (modern JSON handling)
+  - `System.Text.Json` v10.0.16 (modern JSON handling)
   - `System.Web` (Framework reference)
 
 ## 🎯 Why PowerCSharp.Compatibility?

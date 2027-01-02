@@ -1,9 +1,22 @@
 # PowerCSharp.Feature.Cache.BitFaster
 
-![PowerCSharp Banner](https://raw.githubusercontent.com/marioarce/PowerCSharp/0191ee12092c28ccf5a578e59977583117a3ff00/docs/images/PowerCSharp_Banner.png)
+![PowerCSharp Cache](https://raw.githubusercontent.com/marioarce/PowerCSharp/develop/docs/images/covers/cache-light.png)
 
-BitFaster-backed implementation of the PowerCSharp Cache feature. References `BitFaster.Caching`;
-this dependency is isolated here and never enters apps that don't reference this package.
+[![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Feature.Cache.BitFaster.svg)](https://www.nuget.org/packages/PowerCSharp.Feature.Cache.BitFaster)
+[![Build](https://github.com/marioarce/PowerCSharp/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/marioarce/PowerCSharp/actions)
+[![Coverage](https://codecov.io/gh/marioarce/PowerCSharp/branch/main/graph/badge.svg)](https://codecov.io/gh/marioarce/PowerCSharp)
+[![License: MIT](https://img.shields.io/badge/License-MIT-6A35F2.svg)](https://opensource.org/licenses/MIT)
+[![Downloads](https://img.shields.io/nuget/dt/PowerCSharp.Feature.Cache.BitFaster.svg)](https://www.nuget.org/packages/PowerCSharp.Feature.Cache.BitFaster)
+
+In-memory LRU cache provider, built on BitFaster.Caching.
+
+The `BitFaster.Caching` dependency stays in this package and never enters applications that do not reference it.
+
+## Installation
+
+```bash
+dotnet add package PowerCSharp.Feature.Cache.BitFaster
+```
 
 ## Usage
 

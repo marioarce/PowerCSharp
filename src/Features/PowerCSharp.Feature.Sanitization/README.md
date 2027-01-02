@@ -1,10 +1,24 @@
 # PowerCSharp.Feature.Sanitization
 
-![PowerCSharp Banner](https://raw.githubusercontent.com/marioarce/PowerCSharp/0191ee12092c28ccf5a578e59977583117a3ff00/docs/images/PowerCSharp_Banner.png)
+![PowerCSharp Sanitization](https://raw.githubusercontent.com/marioarce/PowerCSharp/develop/docs/images/covers/sanitization-light.png)
+
+[![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Feature.Sanitization.svg)](https://www.nuget.org/packages/PowerCSharp.Feature.Sanitization)
+[![Build](https://github.com/marioarce/PowerCSharp/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/marioarce/PowerCSharp/actions)
+[![Coverage](https://codecov.io/gh/marioarce/PowerCSharp/branch/main/graph/badge.svg)](https://codecov.io/gh/marioarce/PowerCSharp)
+[![License: MIT](https://img.shields.io/badge/License-MIT-6A35F2.svg)](https://opensource.org/licenses/MIT)
+[![Downloads](https://img.shields.io/nuget/dt/PowerCSharp.Feature.Sanitization.svg)](https://www.nuget.org/packages/PowerCSharp.Feature.Sanitization)
+
+The Sanitization feature module and its dependency injection setup.
 
 Sanitization feature module, options, and DI/ASP.NET Core wiring for the PowerCSharp Sanitization feature.
 
 Pair this package with `PowerCSharp.Feature.Sanitization.Abstractions` (engine + contracts + NoOp). Unlike the Cache feature family, Sanitization has no swappable-backend provider package — this module registers the concrete implementation directly.
+
+## Installation
+
+```bash
+dotnet add package PowerCSharp.Feature.Sanitization
+```
 
 ## Contents
 
@@ -62,6 +76,10 @@ app.Services.ConfigureSanitizationEngine(); // wire the static engine explicitly
 ```
 
 Then resolve `ISanitizationService` from DI, or call the extension methods in `PowerCSharp.Feature.Sanitization.Abstractions` directly — both reflect the same configuration once `ConfigureSanitizationEngine` has run.
+
+## Turn it off
+
+With auto-discovery, set `PowerFeatures:Sanitization:Enabled` to `false`. `ISanitizationService` then resolves to the NoOp default. `AddSanitizationFeature(...)` always registers the real service.
 
 ## Details
 

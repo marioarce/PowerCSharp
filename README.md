@@ -1,32 +1,31 @@
 # PowerCSharp
 
-![PowerCSharp Banner](https://raw.githubusercontent.com/marioarce/PowerCSharp/0191ee12092c28ccf5a578e59977583117a3ff00/docs/images/PowerCSharp_Banner.png)
-
-[![PowerCSharp](https://img.shields.io/badge/PowerCSharp-v2.0.0-blue.svg)](https://github.com/marioarce/PowerCSharp)
-[![Website](https://img.shields.io/badge/website-powercsharp.net-blue.svg)](https://powercsharp.net/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Build Status](https://github.com/marioarce/PowerCSharp/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/marioarce/PowerCSharp/actions)
-[![codecov](https://codecov.io/gh/marioarce/PowerCSharp/branch/main/graph/badge.svg)](https://codecov.io/gh/marioarce/PowerCSharp)
-[![NuGet Downloads](https://img.shields.io/nuget/dt/PowerCSharp.Core.svg)](https://www.nuget.org/packages/PowerCSharp.Core)
-[![Code Quality](https://img.shields.io/badge/code%20quality-A%2B-brightgreen)](https://github.com/marioarce/PowerCSharp)
-
-Enhanced C# extension methods and utilities for .NET developers
-
-🌐 **Official website:** [https://powercsharp.net/](https://powercsharp.net/)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/covers/powercsharp-dark.png">
+  <img alt="PowerCSharp" src="docs/images/covers/powercsharp-light.png">
+</picture>
 
 [![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Core.svg)](https://www.nuget.org/packages/PowerCSharp.Core)
-[![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Extensions.svg)](https://www.nuget.org/packages/PowerCSharp.Extensions)
-[![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Extensions.AspNetCore.svg)](https://www.nuget.org/packages/PowerCSharp.Extensions.AspNetCore)
-[![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Utilities.svg)](https://www.nuget.org/packages/PowerCSharp.Utilities)
-[![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Helpers.svg)](https://www.nuget.org/packages/PowerCSharp.Helpers)
-[![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Compatibility.svg)](https://www.nuget.org/packages/PowerCSharp.Compatibility)
-[![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Features.Abstractions.svg)](https://www.nuget.org/packages/PowerCSharp.Features.Abstractions)
-[![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Features.svg)](https://www.nuget.org/packages/PowerCSharp.Features)
-[![NuGet](https://img.shields.io/nuget/v/PowerCSharp.BuiltInFeatures.svg)](https://www.nuget.org/packages/PowerCSharp.BuiltInFeatures)
-[![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Feature.Cache.svg)](https://www.nuget.org/packages/PowerCSharp.Feature.Cache)
-[![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Feature.Sanitization.svg)](https://www.nuget.org/packages/PowerCSharp.Feature.Sanitization)
-[![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Operational.Abstractions.svg)](https://www.nuget.org/packages/PowerCSharp.Operational.Abstractions)
-[![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Operational.svg)](https://www.nuget.org/packages/PowerCSharp.Operational)
+[![Build](https://github.com/marioarce/PowerCSharp/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/marioarce/PowerCSharp/actions)
+[![Coverage](https://codecov.io/gh/marioarce/PowerCSharp/branch/main/graph/badge.svg)](https://codecov.io/gh/marioarce/PowerCSharp)
+[![License: MIT](https://img.shields.io/badge/License-MIT-6A35F2.svg)](https://opensource.org/licenses/MIT)
+[![Downloads](https://img.shields.io/nuget/dt/PowerCSharp.Core.svg)](https://www.nuget.org/packages/PowerCSharp.Core)
+
+Extension methods, utilities and optional features for .NET. Add what you need. Keep what you have.
+
+```bash
+dotnet add package PowerCSharp.Extensions
+```
+
+```csharp
+using PowerCSharp.Extensions.Strings;
+
+string title = "hello world".ToTitleCase(); // "Hello World"
+```
+
+Each package is separate. Remove the reference, and nothing of it stays in your application. Features have one more switch: set `PowerFeatures:<Key>:Enabled` to `false`. The cache providers do not read this flag. To turn one off, remove its `AddCacheBitFaster` or `AddCacheDisk` call.
+
+**Official website:** [powercsharp.net](https://powercsharp.net/)
 
 PowerCSharp is a comprehensive library of extension methods, utilities, and helper classes designed to enhance your C# development experience. Built by a senior C# architect with 20+ years of experience, this library provides practical, well-tested solutions for common programming challenges.
 
@@ -44,39 +43,39 @@ PowerCSharp is a comprehensive library of extension methods, utilities, and help
 
 ## 📦 Packages
 
-PowerCSharp is organized into focused, independently versioned packages.
+PowerCSharp is organized into focused packages. The core libraries share one version, except `PowerCSharp.Compatibility`, which has its own. The Features Framework and each feature family also have their own version.
 
-### Core Libraries (`v2.0.0`)
+### Core Libraries
 
-- **[PowerCSharp.Core](src/PowerCSharp.Core/README.md)** - Core foundation and base classes, including centralized interfaces and models
-- **[PowerCSharp.Extensions](src/PowerCSharp.Extensions/README.md)** - Cross-platform extension methods for collections, HTTP, LINQ, JSON, XML, objects, types, streams, and strings
-- **[PowerCSharp.Extensions.AspNetCore](src/PowerCSharp.Extensions.AspNetCore/README.md)** - ASP.NET Core specific extensions for configuration and web utilities
-- **[PowerCSharp.Utilities](src/PowerCSharp.Utilities/README.md)** - Utility classes for validation, file operations, and mathematics
-- **[PowerCSharp.Helpers](src/PowerCSharp.Helpers/README.md)** - Specialized helpers for JSON, cryptography, and running async code from sync code
-- **[PowerCSharp.Compatibility](src/PowerCSharp.Compatibility/README.md)** - .NET Framework compatibility layer (`net462`/`net472`/`net48`)
+- **[PowerCSharp.Core](src/PowerCSharp.Core/README.md)** [![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Core.svg)](https://www.nuget.org/packages/PowerCSharp.Core) - Core foundation and base classes, including centralized interfaces and models
+- **[PowerCSharp.Extensions](src/PowerCSharp.Extensions/README.md)** [![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Extensions.svg)](https://www.nuget.org/packages/PowerCSharp.Extensions) - Cross-platform extension methods for collections, HTTP, LINQ, JSON, XML, objects, types, streams, and strings
+- **[PowerCSharp.Extensions.AspNetCore](src/PowerCSharp.Extensions.AspNetCore/README.md)** [![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Extensions.AspNetCore.svg)](https://www.nuget.org/packages/PowerCSharp.Extensions.AspNetCore) - ASP.NET Core specific extensions for configuration and web utilities
+- **[PowerCSharp.Utilities](src/PowerCSharp.Utilities/README.md)** [![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Utilities.svg)](https://www.nuget.org/packages/PowerCSharp.Utilities) - Utility classes for validation, file operations, and mathematics
+- **[PowerCSharp.Helpers](src/PowerCSharp.Helpers/README.md)** [![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Helpers.svg)](https://www.nuget.org/packages/PowerCSharp.Helpers) - Specialized helpers for JSON, cryptography, and running async code from sync code
+- **[PowerCSharp.Compatibility](src/PowerCSharp.Compatibility/README.md)** [![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Compatibility.svg)](https://www.nuget.org/packages/PowerCSharp.Compatibility) - .NET Framework compatibility layer (`net462`/`net472`/`net48`)
 
-### Features Framework (`v1.0.0`)
+### Features Framework
 
-- **[PowerCSharp.Features.Abstractions](src/Features/PowerCSharp.Features.Abstractions/README.md)** - Contracts only: `IFeatureModule`, `IFeatureFlagProvider`, `FeatureOptionsBase`, `FeatureDescriptor`. Zero third-party dependencies.
-- **[PowerCSharp.Features](src/Features/PowerCSharp.Features/README.md)** - The engine: assembly discovery, composite flag resolution, DI orchestration, feature registry, and diagnostics. Entry points: `AddPowerFeatures()` / `UsePowerFeatures()`.
-- **[PowerCSharp.BuiltInFeatures](src/Features/PowerCSharp.BuiltInFeatures/README.md)** - Bundle of lightweight ASP.NET Core capabilities (CORS), each turned on or off in configuration via `PowerFeatures:<Key>:Enabled`.
+- **[PowerCSharp.Features.Abstractions](src/Features/PowerCSharp.Features.Abstractions/README.md)** [![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Features.Abstractions.svg)](https://www.nuget.org/packages/PowerCSharp.Features.Abstractions) - Contracts only: `IFeatureModule`, `IFeatureFlagProvider`, `FeatureOptionsBase`, `FeatureDescriptor`. Zero third-party dependencies.
+- **[PowerCSharp.Features](src/Features/PowerCSharp.Features/README.md)** [![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Features.svg)](https://www.nuget.org/packages/PowerCSharp.Features) - The engine: assembly discovery, composite flag resolution, DI orchestration, feature registry, and diagnostics. Entry points: `AddPowerFeatures()` / `UsePowerFeatures()`.
+- **[PowerCSharp.BuiltInFeatures](src/Features/PowerCSharp.BuiltInFeatures/README.md)** [![NuGet](https://img.shields.io/nuget/v/PowerCSharp.BuiltInFeatures.svg)](https://www.nuget.org/packages/PowerCSharp.BuiltInFeatures) - Bundle of lightweight ASP.NET Core capabilities (CORS), each turned on or off in configuration via `PowerFeatures:<Key>:Enabled`.
 
-### Cache Feature Family (`v1.3.5`)
+### Cache Feature Family
 
-- **[PowerCSharp.Feature.Cache.Abstractions](src/Features/PowerCSharp.Feature.Cache.Abstractions/README.md)** - Cache contracts (`ICacheService`, `IDiskCacheService`, metadata types) and NoOp safe-off implementations. Targets `netstandard2.0` + `net8.0`.
-- **[PowerCSharp.Feature.Cache](src/Features/PowerCSharp.Feature.Cache/README.md)** - Cache feature module, options, and `AddCacheFeature()` wiring. Pair with a provider package.
-- **[PowerCSharp.Feature.Cache.BitFaster](src/Features/PowerCSharp.Feature.Cache.BitFaster/README.md)** - BitFaster-backed in-memory LRU cache. Isolates `BitFaster.Caching` dependency.
-- **[PowerCSharp.Feature.Cache.Disk](src/Features/PowerCSharp.Feature.Cache.Disk/README.md)** - Disk-backed LRU cache with atomic writes and background cleanup.
+- **[PowerCSharp.Feature.Cache.Abstractions](src/Features/PowerCSharp.Feature.Cache.Abstractions/README.md)** [![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Feature.Cache.Abstractions.svg)](https://www.nuget.org/packages/PowerCSharp.Feature.Cache.Abstractions) - Cache contracts (`ICacheService`, `IDiskCacheService`, metadata types) and NoOp safe-off implementations. Targets `netstandard2.0` + `net8.0`.
+- **[PowerCSharp.Feature.Cache](src/Features/PowerCSharp.Feature.Cache/README.md)** [![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Feature.Cache.svg)](https://www.nuget.org/packages/PowerCSharp.Feature.Cache) - Cache feature module, options, and `AddCacheFeature()` wiring. Pair with a provider package.
+- **[PowerCSharp.Feature.Cache.BitFaster](src/Features/PowerCSharp.Feature.Cache.BitFaster/README.md)** [![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Feature.Cache.BitFaster.svg)](https://www.nuget.org/packages/PowerCSharp.Feature.Cache.BitFaster) - BitFaster-backed in-memory LRU cache. Isolates `BitFaster.Caching` dependency.
+- **[PowerCSharp.Feature.Cache.Disk](src/Features/PowerCSharp.Feature.Cache.Disk/README.md)** [![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Feature.Cache.Disk.svg)](https://www.nuget.org/packages/PowerCSharp.Feature.Cache.Disk) - Disk-backed LRU cache with atomic writes and background cleanup.
 
-### Sanitization Feature Family (`v1.0.0`)
+### Sanitization Feature Family
 
-- **[PowerCSharp.Feature.Sanitization.Abstractions](src/Features/PowerCSharp.Feature.Sanitization.Abstractions/README.md)** - Sanitization engine, contracts, and NoOp safe-off implementation covering log injection, file-path traversal, sensitive-data masking, and regex-injection/ReDoS. Targets `netstandard2.0` + `net8.0`.
-- **[PowerCSharp.Feature.Sanitization](src/Features/PowerCSharp.Feature.Sanitization/README.md)** - Sanitization feature module, options, and `AddSanitizationFeature()` wiring. No separate provider package — registers the real service directly.
+- **[PowerCSharp.Feature.Sanitization.Abstractions](src/Features/PowerCSharp.Feature.Sanitization.Abstractions/README.md)** [![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Feature.Sanitization.Abstractions.svg)](https://www.nuget.org/packages/PowerCSharp.Feature.Sanitization.Abstractions) - Sanitization engine, contracts, and NoOp safe-off implementation covering log injection, file-path traversal, sensitive-data masking, and regex-injection/ReDoS. Targets `netstandard2.0` + `net8.0`.
+- **[PowerCSharp.Feature.Sanitization](src/Features/PowerCSharp.Feature.Sanitization/README.md)** [![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Feature.Sanitization.svg)](https://www.nuget.org/packages/PowerCSharp.Feature.Sanitization) - Sanitization feature module, options, and `AddSanitizationFeature()` wiring. No separate provider package — registers the real service directly.
 
-### Operational Package Family (`v1.0.1`)
+### Operational Package Family
 
-- **[PowerCSharp.Operational.Abstractions](src/PowerCSharp.Operational/PowerCSharp.Operational.Abstractions/README.md)** - Contracts (`IDiagnosticsService`, `IIssueManager`, `IEventViewerService`), models, enums, and NoOp safe-off implementations. Zero third-party dependencies. Targets `netstandard2.0` + `net8.0`.
-- **[PowerCSharp.Operational](src/PowerCSharp.Operational/PowerCSharp.Operational/README.md)** - In-app diagnostics, centralized issue/error capture, a custom `ILogger` provider, disk event-log writing (NDJSON), and HTTP retry/circuit-breaker resilience (via Polly). Works standalone via `AddOperational()`/`UseOperational()`, or through `PowerCSharp.Features` via the optional `OperationalFeatureModule`. Targets `net8.0` (ASP.NET Core).
+- **[PowerCSharp.Operational.Abstractions](src/PowerCSharp.Operational/PowerCSharp.Operational.Abstractions/README.md)** [![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Operational.Abstractions.svg)](https://www.nuget.org/packages/PowerCSharp.Operational.Abstractions) - Contracts (`IDiagnosticsService`, `IIssueManager`, `IEventViewerService`), models, enums, and NoOp safe-off implementations. Zero third-party dependencies. Targets `netstandard2.0` + `net8.0`.
+- **[PowerCSharp.Operational](src/PowerCSharp.Operational/PowerCSharp.Operational/README.md)** [![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Operational.svg)](https://www.nuget.org/packages/PowerCSharp.Operational) - In-app diagnostics, centralized issue/error capture, a custom `ILogger` provider, disk event-log writing (NDJSON), and HTTP retry/circuit-breaker resilience (via Polly). Works standalone via `AddOperational()`/`UseOperational()`, or through `PowerCSharp.Features` via the optional `OperationalFeatureModule`. Targets `net8.0` (ASP.NET Core).
 
 ### 🏗️ Architecture
 

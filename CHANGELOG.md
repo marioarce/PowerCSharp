@@ -267,10 +267,24 @@ This is the first stable production release of PowerCSharp, marking the transiti
 - **BitFaster cache memory growth** — `BitFasterCacheService` no longer keeps metadata and a lock for every key it has ever seen. Metadata now leaves the cache with its entry, and the lock used by `GetOrCreate` and `GetOrCreateAsync` is removed when its last caller is done. **Behavior change:** `GetMetadata` returns `null` for evicted entries, and for missed keys it covers only the most recent ones, up to the cache capacity.
 - **BitFaster async calls stay on the calling thread** — `GetAsync`, `GetWithResultAsync`, `SetAsync`, `RemoveAsync`, `ClearAsync`, `GetKeysAsync`, and `GetMetadataAsync` of `BitFasterCacheService` no longer use `Task.Run`. They run the in-memory call directly and return a completed task, so code after `await` keeps what belongs to the calling thread. Cancellation and exceptions still arrive through the task.
 
+- **Disk cache `GetOrCreate` and `GetOrCreateAsync`** — they no longer wait forever when the key is missing, and they use the `ttl` argument. A zero or negative `ttl` expires the entry immediately. **Behavior change:** entries created with a `ttl` no longer follow `DefaultTtlSeconds`.
+- **Disk cache `SetAsync`** — it now returns after the value and the index are saved. **Behavior change:** errors during the write, such as a full disk or a value that cannot be serialized, now reach the caller, and the previous value stays.
+- **Disk cache `EnableCrossProcessLocking`** — processes on the same machine can now share a directory. Each one sees the entries of the others, and no entry is lost. **Behavior change:** with the option on, every operation takes one lock for the directory and reads the index file again. Turn off or update all processes that share a directory together, because earlier versions do not take the same lock.
+- **Disk cache cleanup** — an error in the background cleanup is logged and no longer stops the process. `Remove` saves the index, a value saved again with another file kind replaces the earlier file, and temporary files older than one hour are deleted at startup.
+
 ### Documentation
 
 - **Cache reference corrected** — `docs/PowerCSharp.Feature.Cache.md` and the README samples now match the public API: `GetWithResultAsync` and `IsSuccess` instead of a `Hit` property, the real interfaces, and the real disk options. Samples no longer set `Cache:Provider`, which no package reads.
 - **Flag wording** — feature flags are described as turned on or off in configuration, because they are read once at startup.
+
+---
+
+## [Unreleased]
+
+### Security
+
+- **`System.Text.Json` 10.0.16** — updated from 10.0.8, which has a [high severity vulnerability](https://github.com/advisories/GHSA-jhxf-6qff-p2jg). It affects `PowerCSharp.Extensions`, `PowerCSharp.Helpers`, `PowerCSharp.Compatibility`, `PowerCSharp.Feature.Sanitization.Abstractions`, `PowerCSharp.Operational.Abstractions`, and the packages that depend on them.
+- **`Microsoft.AspNetCore.WebUtilities` 8.0.34** — updated from 8.0.8, which has a [high severity vulnerability](https://github.com/advisories/GHSA-x33c-w48q-qrgc). It affects `PowerCSharp.Extensions.AspNetCore`.
 
 ---
 

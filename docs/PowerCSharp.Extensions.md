@@ -68,7 +68,7 @@ PowerCSharp.Extensions/
 - **PowerCSharp.Core** v0.3.0 - Shared interfaces and base functionality
 - **System.Linq.Dynamic.Core** v1.7.2 - Dynamic LINQ expression parsing
 - **Ben.Demystifier** v0.4.1 - Enhanced exception demystification
-- **System.Text.Json** v10.0.8 - JSON processing
+- **System.Text.Json** v10.0.16 - JSON processing
 
 ## Target Frameworks
 
