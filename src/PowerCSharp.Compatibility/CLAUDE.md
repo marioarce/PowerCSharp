@@ -39,9 +39,10 @@ modernize freely" — the constraint here is backward compatibility, not code qu
   Compatibility.Extensions.Tests from solution").
 - The test project now lives **only** in the separate `PowerCSharp-Compatibility.sln`, which
   `.github/workflows/ci-cd.yml` never builds or runs.
-- **Practical consequence:** a change to `PowerCSharp.Compatibility` today does not get automatic
-  test coverage from the standard `dotnet build/test PowerCSharp.sln` pipeline used everywhere
-  else in this repo. If you modify this package:
+- The package itself is in `PowerCSharp.sln`, so CI builds it on every pull request, and the release
+  jobs pack and publish it with the other packages.
+- **Practical consequence:** CI finds compile errors in `PowerCSharp.Compatibility`, but it does not
+  run its tests. If you modify this package:
   - Manually build and run its tests via `PowerCSharp-Compatibility.sln`:
     ```bash
     dotnet test PowerCSharp-Compatibility.sln --configuration Release
@@ -69,5 +70,5 @@ edit + manual tag flow — do not assume either path silently.
   `Extensions/StringExtensions.cs` for the existing pattern in this package specifically).
 - Do not introduce a dependency on any `net8.0`-only package or language feature — verify
   buildability against all three target frameworks (`net48`, `net462`, `net472`) before considering
-  a change complete, using `PowerCSharp-Compatibility.sln` since the main solution's CI won't catch
-  a regression here (Section 2).
+  a change complete, using `PowerCSharp-Compatibility.sln` since CI does not run the tests of this
+  package (Section 2).

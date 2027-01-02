@@ -103,8 +103,8 @@ including the future `PowerCSharp.Feature.Sitecore`.
 
 - `PowerCSharp.sln` — the main solution; drives `dotnet build` / `test` / `pack` in CI
   (`.github/workflows/ci-cd.yml`).
-- `PowerCSharp-Compatibility.sln` — isolated solution for the .NET Framework layer. **Not
-  currently wired into CI** — see `src/PowerCSharp.Compatibility/CLAUDE.md` for the implication
+- `PowerCSharp-Compatibility.sln` — the .NET Framework layer with its tests. The package is also in
+  `PowerCSharp.sln`, so CI builds and packs it, but **CI does not run its tests** — see `src/PowerCSharp.Compatibility/CLAUDE.md` for the implication
   before touching that package.
 
 ## 4. Versioning Model
