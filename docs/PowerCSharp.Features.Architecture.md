@@ -28,7 +28,7 @@ The Features system turns reusable capabilities (cache, sanitization, observabil
 
 **Pluggable Features** are complex and/or third-party-bearing capabilities (Cache, Sitecore, Sentry, OpenTelemetry, AWS Secrets). Each is its own package so its dependencies only enter an app that explicitly references it.
 
-> Any Built-in Feature can be disabled and replaced by a custom Pluggable Feature — e.g. ship your own JWT or sanitization feature and turn off the built-in one.
+> To replace a Built-in Feature with your own, turn it off and register a module with a different `FeatureKey`. Two modules with the same key share one flag.
 
 ---
 
@@ -238,8 +238,8 @@ app.UsePowerFeatures();   // applies enabled features' middleware in Order
 **`AddPowerFeatures`**:
 1. Builds the composite flag resolver from registered providers.
 2. Discovers `IFeatureModule`s in the opted-in assemblies (+ any explicitly added).
-3. Filters modules by resolved enabled-state.
-4. Invokes each enabled module's `ConfigureServices`.
+3. Resolves the flag of each module.
+4. Invokes `ConfigureServices` on every module. The module reads its own flag and decides what to register.
 5. Records a `FeatureRegistry` capturing every feature's state: **key, tier, order, enabled or not, package and version**, plus the **source** of its flag value.
 
 **`UsePowerFeatures`**:

@@ -51,6 +51,8 @@ app.UseOperational();
 Then, from anywhere with constructor access to `IIssueManager` / `IDiagnosticsService`:
 
 ```csharp
+using PowerCSharp.Operational.Abstractions;
+
 public class SomeService(IIssueManager issueManager, IDiagnosticsService diagnostics)
 {
     public async Task DoWorkAsync()

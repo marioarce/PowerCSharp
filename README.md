@@ -52,7 +52,7 @@ PowerCSharp is organized into focused, independently versioned packages.
 - **[PowerCSharp.Extensions](src/PowerCSharp.Extensions/README.md)** - Cross-platform extension methods for collections, HTTP, LINQ, JSON, XML, objects, types, streams, and strings
 - **[PowerCSharp.Extensions.AspNetCore](src/PowerCSharp.Extensions.AspNetCore/README.md)** - ASP.NET Core specific extensions for configuration and web utilities
 - **[PowerCSharp.Utilities](src/PowerCSharp.Utilities/README.md)** - Utility classes for validation, file operations, and mathematics
-- **[PowerCSharp.Helpers](src/PowerCSharp.Helpers/README.md)** - Specialized helpers for JSON, cryptography, and environment operations
+- **[PowerCSharp.Helpers](src/PowerCSharp.Helpers/README.md)** - Specialized helpers for JSON, cryptography, and running async code from sync code
 - **[PowerCSharp.Compatibility](src/PowerCSharp.Compatibility/README.md)** - .NET Framework compatibility layer (`net462`/`net472`/`net48`)
 
 ### Features Framework (`v1.0.0`)
@@ -137,7 +137,7 @@ dotnet add package PowerCSharp.Operational               # diagnostics, issue ca
 ### String Extensions (PowerCSharp.Extensions)
 
 ```csharp
-using PowerCSharp.Extensions;
+using PowerCSharp.Extensions.Strings;
 
 string text = "hello world";
 bool isEmpty = text.IsNullOrWhiteSpace(); // false
@@ -156,7 +156,7 @@ bool isValid = "https://example.com".IsValidUrl(); // true
 ### Collection Extensions (PowerCSharp.Extensions)
 
 ```csharp
-using PowerCSharp.Extensions;
+using PowerCSharp.Extensions.Collections;
 
 var numbers = new List<int> { 1, 2, 3, 4, 5 };
 bool isEmpty = numbers.IsNullOrEmpty(); // false
@@ -183,7 +183,8 @@ var lastDay = date.LastDayOfMonth();
 ### HTTP & Network Extensions (PowerCSharp.Extensions.AspNetCore)
 
 ```csharp
-using PowerCSharp.Extensions.AspNetCore;
+using PowerCSharp.Extensions.AspNetCore.Extensions;
+using PowerCSharp.Extensions.Http;
 using System.Net;
 
 // HTTP Status Code utilities
@@ -196,17 +197,12 @@ bool isRedirect = status.IsRedirect(); // false
 // URI manipulation
 Uri uri = new Uri("https://example.com");
 Uri withParam = uri.AddParameter("search", "test"); // https://example.com?search=test
-
-// HTTP Request cloning
-using var request = new HttpRequestMessage(HttpMethod.Get, "https://api.example.com");
-var clonedRequest = request.Clone();
-var clonedAsync = await request.CloneAsync();
 ```
 
 ### Configuration Extensions (PowerCSharp.Extensions.AspNetCore)
 
 ```csharp
-using PowerCSharp.Extensions.AspNetCore;
+using PowerCSharp.Extensions.AspNetCore.Extensions;
 using Microsoft.Extensions.Configuration;
 
 var configuration = new ConfigurationBuilder().Build();
@@ -284,7 +280,7 @@ app.UseOperational();
 ```csharp
 using PowerCSharp.Operational.Abstractions;
 
-public class OrderController(IDiagnosticsService diagnostics, IIssueManager issues)
+public class OrderController(IDiagnosticsService diagnostics, IIssueManager issues) : ControllerBase
 {
     public IActionResult Get(int id)
     {
@@ -308,27 +304,26 @@ Enable per-request diagnostics with the `debug: true` header (add `debugVerbose:
 ### LINQ & Dynamic Query Extensions (PowerCSharp.Extensions)
 
 ```csharp
-using PowerCSharp.Extensions;
+using PowerCSharp.Extensions.Collections;
+using PowerCSharp.Extensions.Linq;
 
 // Dynamic expression parsing
-string expression = "Age > 18 && Name.Contains('John')";
+string expression = "Age > 18 && Name.Contains(\"John\")";
 var predicate = expression.GetExpressionDelegate<Person>();
 
 // Dynamic ordering
 string orderExpression = "Name DESC, Age ASC";
 var orderDelegates = orderExpression.GetOrderDelegates<Person>();
 
-// Dynamic filtering and ordering
-var filterProvider = new DynamicFilterProvider<Person>();
-var orderProvider = new DynamicOrderProvider<Person>();
-var filtered = people.Filter(filterProvider);
-var ordered = people.Order(orderProvider);
+// Use the parsed filter on a collection
+var filtered = people.Filter(predicate);
 ```
 
 ### JSON & XML Extensions (PowerCSharp.Extensions)
 
 ```csharp
-using PowerCSharp.Extensions;
+using PowerCSharp.Extensions.Json;
+using PowerCSharp.Extensions.Xml;
 using System.Text.Json;
 
 // JSON element access
@@ -348,7 +343,8 @@ var dict = xml.Flatten(); // Dictionary with XML structure
 ### Object & Type Extensions (PowerCSharp.Extensions)
 
 ```csharp
-using PowerCSharp.Extensions;
+using PowerCSharp.Extensions.Objects;
+using PowerCSharp.Extensions.Types;
 
 // Object utilities
 string text = "test";
@@ -360,11 +356,11 @@ bool isFalse = "0".TryGetBool(out result); // result = false, isFalse = true
 // Generic operations
 var person = new Person { Name = "John", Age = 30 };
 var copy = new Person();
-person.CopyPropertiesTo(copy); // Copies matching properties
+GenericExtensions.CopyPropertiesTo(person, copy); // Copies matching properties
 
 // Type operations
 bool isDefault = default(int).IsDefault(); // true
-string typeName = typeof(List<string>).GetGenericTypeName(); // "List<String>"
+string typeName = new List<string>().GetGenericTypeName(); // "List<String>"
 
 // Concrete type resolution
 Type concreteType = typeof(IMyInterface).GetConcreteType();
@@ -373,7 +369,7 @@ Type concreteType = typeof(IMyInterface).GetConcreteType();
 ### Stream Extensions (PowerCSharp.Extensions)
 
 ```csharp
-using PowerCSharp.Extensions;
+using PowerCSharp.Extensions.Streams;
 
 using var originalStream = new MemoryStream(Encoding.UTF8.GetBytes("test data"));
 using var destinationStream = new MemoryStream();
@@ -385,7 +381,7 @@ await originalStream.CloneAsync(destinationStream);
 ### Object Hash Extensions (PowerCSharp.Extensions)
 
 ```csharp
-using PowerCSharp.Extensions;
+using PowerCSharp.Extensions.Objects;
 
 var person = new { Name = "John", Age = 30, Email = "john@example.com" };
 string hash = person.ComputeHash(); // "A1B2C3D4E5F67890" (16-char hex string)
@@ -403,7 +399,7 @@ string orderHash = complexObj.ComputeHash(); // Consistent hash for caching/iden
 ### Secure Path Extensions (PowerCSharp.Extensions)
 
 ```csharp
-using PowerCSharp.Extensions;
+using PowerCSharp.Extensions.IO;
 
 string basePath = "/var/www/uploads";
 string userFile = "../../etc/passwd"; // Malicious attempt
@@ -426,9 +422,9 @@ string multiPath = PathExtensions.CombineAndValidate(basePath, "documents", "202
 ```csharp
 using PowerCSharp.Utilities;
 
-bool isValidEmail = ValidationHelper.IsValidEmail("user@example.com");
-bool isNumeric = ValidationHelper.IsNumeric("12345");
-bool isValidUrl = ValidationHelper.IsValidUrl("https://example.com");
+bool isValidEmail = ValidationUtility.IsValidEmail("user@example.com");
+bool isNumeric = ValidationUtility.IsNumeric("12345");
+bool isValidUrl = ValidationUtility.IsValidUrl("https://example.com");
 ```
 
 ### File Utilities (PowerCSharp.Utilities)
@@ -436,9 +432,9 @@ bool isValidUrl = ValidationHelper.IsValidUrl("https://example.com");
 ```csharp
 using PowerCSharp.Utilities;
 
-string content = FileHelper.SafeReadAllText("file.txt");
-bool success = FileHelper.SafeWriteAllText("output.txt", "Hello World");
-string size = FileHelper.GetFileSize(1024 * 1024); // "1 MB"
+string content = FileUtility.SafeReadAllText("file.txt");
+bool success = FileUtility.SafeWriteAllText("output.txt", "Hello World");
+string size = FileUtility.GetFileSize(1024 * 1024); // "1 MB"
 ```
 
 ### JSON Helpers (PowerCSharp.Helpers)

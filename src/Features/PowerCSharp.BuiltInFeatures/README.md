@@ -3,7 +3,8 @@
 ![PowerCSharp Banner](https://raw.githubusercontent.com/marioarce/PowerCSharp/0191ee12092c28ccf5a578e59977583117a3ff00/docs/images/PowerCSharp_Banner.png)
 
 Bundle of lightweight ASP.NET Core capabilities. Each one is turned on or off in configuration via
-`PowerFeatures:<Key>:Enabled`. Any built-in can be disabled and replaced by a custom Pluggable Feature.
+`PowerFeatures:<Key>:Enabled`. To use your own version of one,
+turn it off and register a module with a different `FeatureKey`.
 
 ## Included features
 

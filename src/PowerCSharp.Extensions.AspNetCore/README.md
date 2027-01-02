@@ -41,7 +41,7 @@ dotnet add package PowerCSharp.Extensions.AspNetCore
 Simplified configuration binding and options management for ASP.NET Core applications.
 
 ```csharp
-using PowerCSharp.Extensions.AspNetCore;
+using PowerCSharp.Extensions.AspNetCore.Extensions;
 using Microsoft.Extensions.Configuration;
 
 var configuration = new ConfigurationBuilder().Build();
@@ -56,11 +56,12 @@ var options = configuration.GetOptions<MyAppOptions>("MyApp"); // Reads from "My
 
 ### 🌐 HTTP & Network Extensions
 
-Enhanced HTTP operations for web applications including request cloning and URL manipulation.
+Status code checks and URL manipulation for web applications.
 
 ```csharp
-using PowerCSharp.Extensions.AspNetCore;
-using System.Net.Http;
+using PowerCSharp.Extensions.AspNetCore.Extensions;
+using PowerCSharp.Extensions.Http;
+using System.Net;
 
 // HTTP Status Code utilities
 HttpStatusCode status = HttpStatusCode.OK;
@@ -73,15 +74,9 @@ bool isRedirect = status.IsRedirect();        // false
 Uri uri = new Uri("https://example.com");
 Uri withParam = uri.AddParameter("search", "test"); // https://example.com?search=test
 Uri multipleParams = uri.AddParameter("page", "1").AddParameter("size", "10");
-
-// HTTP Request cloning for retry scenarios
-using var request = new HttpRequestMessage(HttpMethod.Get, "https://api.example.com");
-var clonedRequest = request.Clone();
-var clonedAsync = await request.CloneAsync();
 ```
 
 **Features:**
-- **Request cloning** for retry patterns and logging
 - **Query string manipulation** with proper encoding
 - **HTTP status code** categorization utilities
 - **Async/await support** for all operations
@@ -140,7 +135,7 @@ dotnet test src/PowerCSharp.Extensions.AspNetCore.Tests
 
 ### ASP.NET Core Web API Scenario
 ```csharp
-using PowerCSharp.Extensions.AspNetCore;
+using PowerCSharp.Extensions.AspNetCore.Extensions;
 using Microsoft.AspNetCore.Mvc;
 
 [ApiController]
@@ -173,7 +168,8 @@ public class UsersController : ControllerBase
 
 ### HTTP Client with Retry Logic
 ```csharp
-using PowerCSharp.Extensions.AspNetCore;
+using PowerCSharp.Extensions.Http;
+using System.Net;
 using System.Net.Http;
 
 public class ResilientHttpClient
@@ -185,7 +181,7 @@ public class ResilientHttpClient
         _httpClient = httpClient;
     }
 
-    public async Task<HttpResponseMessage> ExecuteWithRetryAsync(HttpRequestMessage request, int maxRetries = 3)
+    public async Task<HttpResponseMessage> ExecuteWithRetryAsync(Func<HttpRequestMessage> createRequest, int maxRetries = 3)
     {
         HttpResponseMessage? response = null;
         
@@ -193,9 +189,9 @@ public class ResilientHttpClient
         {
             try
             {
-                // Clone request for each attempt (HttpRequestMessage can only be sent once)
-                var clonedRequest = request.Clone();
-                response = await _httpClient.SendAsync(clonedRequest);
+                // Create a new request for each attempt (HttpRequestMessage can only be sent once)
+                using var request = createRequest();
+                response = await _httpClient.SendAsync(request);
                 
                 if (response.IsSuccessStatusCode || !ShouldRetry(response.StatusCode))
                 {
@@ -225,10 +221,12 @@ public class ResilientHttpClient
 
 ### Configuration Management
 ```csharp
-using PowerCSharp.Extensions.AspNetCore;
+using PowerCSharp.Core.Interfaces.Extensions.Configuration;
+using PowerCSharp.Extensions.AspNetCore.Extensions;
 
-public class AppSettings
+public class AppSettings : IAppOptions
 {
+    public string ConfigSectionPath => "AppSettings";
     public string ApiUrl { get; set; } = "";
     public int MaxRetries { get; set; } = 3;
     public bool EnableLogging { get; set; } = true;

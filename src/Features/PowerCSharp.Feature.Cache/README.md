@@ -22,6 +22,8 @@ Pair this package with `PowerCSharp.Feature.Cache.Abstractions` (contracts + NoO
 
 ```csharp
 using PowerCSharp.Feature.Cache;
+using PowerCSharp.Feature.Cache.BitFaster;   // package PowerCSharp.Feature.Cache.BitFaster
+using PowerCSharp.Features;
 
 builder.Services
     .AddPowerFeatures(builder.Configuration, o => o.ScanAssemblies(typeof(CacheFeatureModule).Assembly))

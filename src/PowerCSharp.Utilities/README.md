@@ -31,7 +31,7 @@ dotnet add package PowerCSharp.Utilities
 
 ## 📚 Utility Classes
 
-### 📁 FileHelper
+### 📁 FileUtility
 
 Safe and reliable file operations with error handling and automatic directory creation.
 
@@ -45,17 +45,17 @@ Safe and reliable file operations with error handling and automatic directory cr
 using PowerCSharp.Utilities;
 
 // Safe file reading
-string content = FileHelper.SafeReadAllText("config.json");
+string content = FileUtility.SafeReadAllText("config.json");
 // Returns empty string if file doesn't exist or can't be read
 
 // Safe file writing with automatic directory creation
-bool success = FileHelper.SafeWriteAllText("logs/app.log", "Application started");
+bool success = FileUtility.SafeWriteAllText("logs/app.log", "Application started");
 // Creates directory if needed, returns success/failure
 
 // Human-readable file sizes
-string size1 = FileHelper.GetFileSize(1024);           // "1 KB"
-string size2 = FileHelper.GetFileSize(1024 * 1024);   // "1 MB"
-string size3 = FileHelper.GetFileSize(1024 * 1024 * 1024); // "1 GB"
+string size1 = FileUtility.GetFileSize(1024);           // "1 KB"
+string size2 = FileUtility.GetFileSize(1024 * 1024);   // "1 MB"
+string size3 = FileUtility.GetFileSize(1024 * 1024 * 1024); // "1 GB"
 ```
 
 #### Advanced Usage
@@ -81,7 +81,10 @@ public class LogManager
         }
         
         string logFile = Path.Combine(_logDirectory, $"error_{DateTime.Now:yyyyMMdd}.log");
-        bool success = FileHelper.SafeWriteAllText(logFile, logEntry + "\n", append: true);
+        
+        // SafeWriteAllText replaces the whole file, so read the current text first
+        string current = FileUtility.SafeReadAllText(logFile);
+        bool success = FileUtility.SafeWriteAllText(logFile, current + logEntry + "\n");
         
         if (!success)
         {
@@ -95,12 +98,12 @@ public class LogManager
         var directory = new DirectoryInfo(_logDirectory);
         long totalSize = directory.GetFiles("*.*", SearchOption.AllDirectories)
                                 .Sum(f => f.Length);
-        return FileHelper.GetFileSize(totalSize);
+        return FileUtility.GetFileSize(totalSize);
     }
 }
 ```
 
-### 🔢 MathHelper
+### 🔢 MathUtility
 
 Mathematical operations and utilities for common calculations.
 
@@ -116,23 +119,23 @@ using PowerCSharp.Utilities;
 
 // Value clamping
 int value = 150;
-int clamped = MathHelper.Clamp(value, 0, 100);        // 100
+int clamped = MathUtility.Clamp(value, 0, 100);        // 100
 
 // Range checking
-bool inRange = MathHelper.IsInRange(75, 0, 100);       // true
-bool outOfRange = MathHelper.IsInRange(150, 0, 100);   // false
+bool inRange = MathUtility.IsInRange(75, 0, 100);       // true
+bool outOfRange = MathUtility.IsInRange(150, 0, 100);   // false
 
 // Percentage calculations
-double percentage = MathHelper.Percentage(25, 100);    // 25.0
-double safePercentage = MathHelper.Percentage(25, 0);   // 0.0 (no division by zero)
+double percentage = MathUtility.Percentage(25, 100);    // 25.0
+double safePercentage = MathUtility.Percentage(25, 0);   // 0.0 (no division by zero)
 
 // Angle conversions
-double radians = MathHelper.ToRadians(180);            // π (3.14159...)
-double degrees = MathHelper.ToDegrees(Math.PI);        // 180.0
+double radians = MathUtility.ToRadians(180);            // π (3.14159...)
+double degrees = MathUtility.ToDegrees(Math.PI);        // 180.0
 
 // Parity checking
-bool isEven = MathHelper.IsEven(4);                    // true
-bool isOdd = MathHelper.IsOdd(3);                      // true
+bool isEven = MathUtility.IsEven(4);                    // true
+bool isOdd = MathUtility.IsOdd(3);                      // true
 ```
 
 #### Advanced Usage
@@ -152,7 +155,7 @@ public class DataAnalyzer
     {
         var valueList = values.ToList();
         
-        if (valueList.IsNullOrEmpty())
+        if (valueList.Count == 0)
         {
             return new Statistics { Min = 0, Max = 0, Average = 0, StandardDeviation = 0 };
         }
@@ -181,7 +184,7 @@ public class DataAnalyzer
         return values.Select(v =>
         {
             double normalized = (v - stats.Min) / range;
-            return MathHelper.Clamp(normalized * (newMax - newMin) + newMin, newMin, newMax);
+            return MathUtility.Clamp(normalized * (newMax - newMin) + newMin, newMin, newMax);
         }).ToList();
     }
     
@@ -191,7 +194,7 @@ public class DataAnalyzer
         {
             return 0;
         }
-        return MathHelper.Percentage(newValue - oldValue, oldValue);
+        return MathUtility.Percentage(newValue - oldValue, oldValue);
     }
 }
 ```
@@ -220,7 +223,7 @@ public class FileProcessor
         
         foreach (var file in files)
         {
-            string content = FileHelper.SafeReadAllText(file.FullName);
+            string content = FileUtility.SafeReadAllText(file.FullName);
             
             if (string.IsNullOrEmpty(content))
             {
@@ -233,7 +236,7 @@ public class FileProcessor
             
             // Write to output
             string outputPath = Path.Combine(_outputDirectory, file.Name);
-            bool success = FileHelper.SafeWriteAllText(outputPath, processedContent);
+            bool success = FileUtility.SafeWriteAllText(outputPath, processedContent);
             
             if (success)
             {
@@ -248,7 +251,7 @@ public class FileProcessor
         // Report total size
         var outputDir = new DirectoryInfo(_outputDirectory);
         long totalSize = outputDir.GetFiles("*.*", SearchOption.AllDirectories).Sum(f => f.Length);
-        Console.WriteLine($"Total output size: {FileHelper.GetFileSize(totalSize)}");
+        Console.WriteLine($"Total output size: {FileUtility.GetFileSize(totalSize)}");
     }
     
     private string ProcessContent(string content)
@@ -275,7 +278,7 @@ public class DataValidator
         var result = new ValidationResult { IsValid = true };
         var valueList = values.ToList();
         
-        if (valueList.IsNullOrEmpty())
+        if (valueList.Count == 0)
         {
             result.IsValid = false;
             result.Errors.Add("No data provided");
@@ -312,7 +315,7 @@ public class DataValidator
     
     public void NormalizeDataSet(string inputFile, string outputFile)
     {
-        string csvContent = FileHelper.SafeReadAllText(inputFile);
+        string csvContent = FileUtility.SafeReadAllText(inputFile);
         var lines = csvContent.Split('\n', StringSplitOptions.RemoveEmptyEntries);
         
         if (lines.Length < 2)
@@ -337,13 +340,13 @@ public class DataValidator
         {
             double original = numericValues[i];
             double normalized = normalizedValues[i];
-            double percentage = MathHelper.Percentage(original, numericValues.Max());
+            double percentage = MathUtility.Percentage(original, numericValues.Max());
             
             outputLines.Add($"{original},{normalized:F2},{percentage:F1}%");
         }
         
         string outputContent = string.Join('\n', outputLines);
-        bool success = FileHelper.SafeWriteAllText(outputFile, outputContent);
+        bool success = FileUtility.SafeWriteAllText(outputFile, outputContent);
         
         if (success)
         {
@@ -369,7 +372,7 @@ public class ConfigManager
     
     private void LoadConfiguration()
     {
-        string content = FileHelper.SafeReadAllText(_configPath);
+        string content = FileUtility.SafeReadAllText(_configPath);
         
         if (string.IsNullOrEmpty(content))
         {
@@ -426,7 +429,7 @@ public class ConfigManager
         var lines = _settings.Select(kvp => $"{kvp.Key}={kvp.Value}");
         string content = string.Join('\n', lines);
         
-        bool success = FileHelper.SafeWriteAllText(_configPath, content);
+        bool success = FileUtility.SafeWriteAllText(_configPath, content);
         
         if (!success)
         {
@@ -437,17 +440,17 @@ public class ConfigManager
     public void ValidateConfiguration()
     {
         int maxRetries = GetSetting("MaxRetries", 3);
-        if (!MathHelper.IsInRange(maxRetries, 1, 10))
+        if (!MathUtility.IsInRange(maxRetries, 1, 10))
         {
             Console.WriteLine("Warning: MaxRetries should be between 1 and 10");
-            SetSetting("MaxRetries", MathHelper.Clamp(maxRetries, 1, 10));
+            SetSetting("MaxRetries", MathUtility.Clamp(maxRetries, 1, 10));
         }
         
         int timeout = GetSetting("Timeout", 30);
-        if (!MathHelper.IsInRange(timeout, 5, 300))
+        if (!MathUtility.IsInRange(timeout, 5, 300))
         {
             Console.WriteLine("Warning: Timeout should be between 5 and 300 seconds");
-            SetSetting("Timeout", MathHelper.Clamp(timeout, 5, 300));
+            SetSetting("Timeout", MathUtility.Clamp(timeout, 5, 300));
         }
     }
 }

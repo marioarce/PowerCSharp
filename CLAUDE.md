@@ -45,7 +45,7 @@ that:
    didn't touch.
 7. **Escalate before refactoring sensitive zones.** `src/Features/PowerCSharp.Features`
    (assembly discovery + composite flag resolution) and
-   `src/Features/PowerCSharp.Feature.Cache.Disk` (cross-process file locking) are structurally
+   `src/Features/PowerCSharp.Feature.Cache.Disk` (per-key locking and the disk index) are structurally
    sensitive — see their nested `CLAUDE.md` files. Scope changes narrowly; do not "clean up" these
    areas opportunistically.
 8. **`PowerCSharp.Compatibility` is a live production dependency** for real .NET Framework
@@ -78,7 +78,7 @@ PowerCSharp.Features.Abstractions           pure contracts, zero third-party dep
 PowerCSharp.Feature.Cache.Abstractions      cache contracts + NoOp (netstandard2.0 + net8.0)
   └─ PowerCSharp.Feature.Cache              module + options + AddCacheFeature() wiring
        ├─ PowerCSharp.Feature.Cache.BitFaster   BitFaster-backed LRU (isolates BitFaster.Caching)
-       └─ PowerCSharp.Feature.Cache.Disk        disk-backed LRU (cross-process locking) — own CLAUDE.md
+       └─ PowerCSharp.Feature.Cache.Disk        disk-backed LRU (per-key locking) — own CLAUDE.md
 
 --- Operational Package Family (independent versioning family) ---
 PowerCSharp.Operational.Abstractions        contracts, models, NoOp (netstandard2.0 + net8.0)

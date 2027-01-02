@@ -7,13 +7,12 @@
 [![NuGet](https://img.shields.io/nuget/v/PowerCSharp.Helpers.svg)](https://www.nuget.org/packages/PowerCSharp.Helpers)
 [![NuGet Downloads](https://img.shields.io/nuget/dt/PowerCSharp.Helpers.svg)](https://www.nuget.org/packages/PowerCSharp.Helpers)
 
-Specialized helper classes for cryptography, JSON operations, and environment management. These focused utilities provide secure and reliable implementations of common programming tasks.
+Specialized helper classes for cryptography and JSON operations. These focused utilities provide secure and reliable implementations of common programming tasks.
 
 **Recent Improvements (v0.2.0):**
 - **Enhanced Security**: Improved cryptographic implementations with better error handling
 - **Performance Gains**: Optimized JSON serialization and deserialization
 - **Better Documentation**: Comprehensive usage examples and security best practices
-- **Environment Support**: Enhanced environment variable management with fallback values
 
 ## 📦 Package Information
 
@@ -48,12 +47,12 @@ using PowerCSharp.Helpers;
 // SHA256 hashing
 string password = "mySecurePassword123";
 string sha256Hash = CryptoHelper.ComputeSHA256(password);
-// Output: "n4bQgYhMfWWaL+qgxVrQFaO/TxsrC4Is0V1sFbDwCgg="
+// Output: "ym7lQSBGVTPTZ7TKxc0vEu51I0IlEw3YlHDeVGq5ykY="
 
 // MD5 hashing (for legacy systems)
 string data = "test data";
 string md5Hash = CryptoHelper.ComputeMD5(data);
-// Output: "eb733a00c0c94465be1e6a656c4a2c87"
+// Output: "eb733a00c0c9d336e65691a37ab54293"
 
 // Random string generation
 string randomString = CryptoHelper.GenerateRandomString(16);
@@ -63,6 +62,9 @@ string randomString = CryptoHelper.GenerateRandomString(16);
 #### Security Best Practices
 
 ```csharp
+using PowerCSharp.Helpers;
+using System.Text.Json;
+
 public class SecurePasswordManager
 {
     private readonly string _pepper;
@@ -252,12 +254,8 @@ public class ConfigurationManager
         string json = JsonHelper.SafeSerialize(_settings);
         string prettyJson = JsonHelper.PrettyPrint(json);
         
-        bool success = FileHelper.SafeWriteAllText(exportPath, prettyJson);
-        
-        if (success)
-        {
-            Console.WriteLine($"Configuration exported to {exportPath}");
-        }
+        File.WriteAllText(exportPath, prettyJson);
+        Console.WriteLine($"Configuration exported to {exportPath}");
     }
 }
 
@@ -326,157 +324,7 @@ public class ApiClient
 
 ### 🌍 EnvironmentHelper
 
-Environment information and system resource management.
-
-#### Key Features
-- **Environment variable access** with default values
-- **System information** retrieval
-- **Resource monitoring** capabilities
-
-```csharp
-using PowerCSharp.Helpers;
-
-// Environment variables
-string dbConnection = EnvironmentHelper.GetEnvironmentVariable("DATABASE_CONNECTION", 
-    "Server=localhost;Database=Default;");
-string logLevel = EnvironmentHelper.GetEnvironmentVariable("LOG_LEVEL", "Information");
-
-// System information
-string machineName = EnvironmentHelper.MachineName;
-string userName = EnvironmentHelper.UserName;
-bool is64Bit = EnvironmentHelper.Is64BitProcess;
-string osVersion = EnvironmentHelper.OSVersion.ToString();
-```
-
-#### Advanced Usage
-
-```csharp
-public class SystemDiagnostics
-{
-    public class SystemInfo
-    {
-        public string MachineName { get; set; }
-        public string UserName { get; set; }
-        public string OSVersion { get; set; }
-        public bool Is64BitProcess { get; set; }
-        public long WorkingSet { get; set; }
-        public long PrivateMemory { get; set; }
-        public int ThreadCount { get; set; }
-        public DateTime StartTime { get; set; }
-        public TimeSpan Uptime { get; set; }
-    }
-    
-    public SystemInfo GetSystemInfo()
-    {
-        var process = Process.GetCurrentProcess();
-        
-        return new SystemInfo
-        {
-            MachineName = EnvironmentHelper.MachineName,
-            UserName = EnvironmentHelper.UserName,
-            OSVersion = EnvironmentHelper.OSVersion.ToString(),
-            Is64BitProcess = EnvironmentHelper.Is64BitProcess,
-            WorkingSet = process.WorkingSet64,
-            PrivateMemory = process.PrivateMemorySize64,
-            ThreadCount = process.Threads.Count,
-            StartTime = process.StartTime,
-            Uptime = DateTime.Now - process.StartTime
-        };
-    }
-    
-    public void LogSystemInfo()
-    {
-        var info = GetSystemInfo();
-        string json = JsonHelper.SafeSerialize(info);
-        string prettyJson = JsonHelper.PrettyPrint(json);
-        
-        Console.WriteLine("=== System Information ===");
-        Console.WriteLine(prettyJson);
-        Console.WriteLine("=========================");
-    }
-    
-    public void MonitorResources(int intervalSeconds = 60)
-    {
-        var timer = new Timer(_ =>
-        {
-            var info = GetSystemInfo();
-            var logEntry = new
-            {
-                Timestamp = DateTime.UtcNow,
-                WorkingSetMB = info.WorkingSet / 1024 / 1024,
-                PrivateMemoryMB = info.PrivateMemory / 1024 / 1024,
-                ThreadCount = info.ThreadCount,
-                UptimeMinutes = (int)info.Uptime.TotalMinutes
-            };
-            
-            string json = JsonHelper.SafeSerialize(logEntry);
-            Console.WriteLine($"Resource Monitor: {json}");
-        }, null, 0, intervalSeconds * 1000);
-    }
-}
-
-public class ApplicationLogger
-{
-    private readonly string _logDirectory;
-    private readonly string _applicationName;
-    
-    public ApplicationLogger(string applicationName)
-    {
-        _applicationName = applicationName;
-        _logDirectory = EnvironmentHelper.GetEnvironmentVariable("LOG_DIRECTORY", 
-            Path.Combine(Environment.CurrentDirectory, "logs"));
-        
-        Directory.CreateDirectory(_logDirectory);
-    }
-    
-    public void LogInfo(string message, object? data = null)
-    {
-        LogMessage("INFO", message, data);
-    }
-    
-    public void LogError(string message, Exception? exception = null, object? data = null)
-    {
-        var logData = new
-        {
-            Message = message,
-            Exception = exception?.ToString(),
-            Data = data
-        };
-        
-        LogMessage("ERROR", message, logData);
-    }
-    
-    private void LogMessage(string level, string message, object? data = null)
-    {
-        var logEntry = new
-        {
-            Timestamp = DateTime.UtcNow,
-            Level = level,
-            Application = _applicationName,
-            Machine = EnvironmentHelper.MachineName,
-            User = EnvironmentHelper.UserName,
-            Message = message,
-            Data = data
-        };
-        
-        string json = JsonHelper.SafeSerialize(logEntry);
-        string logFile = Path.Combine(_logDirectory, $"{_applicationName}_{DateTime.Now:yyyyMMdd}.log");
-        
-        FileHelper.SafeWriteAllText(logFile, json + Environment.NewLine, append: true);
-    }
-    
-    public void LogSystemStartup()
-    {
-        var systemInfo = new SystemDiagnostics().GetSystemInfo();
-        LogInfo("Application started", systemInfo);
-    }
-    
-    public void LogSystemShutdown()
-    {
-        LogInfo("Application shutting down");
-    }
-}
-```
+`EnvironmentHelper` is in the [PowerCSharp.Extensions.AspNetCore](../PowerCSharp.Extensions.AspNetCore/README.md) package, in the namespace `PowerCSharp.Extensions.AspNetCore.Helpers`.
 
 ## 🎯 Use Cases
 
@@ -484,13 +332,15 @@ public class ApplicationLogger
 ```csharp
 public class SecureApiService
 {
+    private readonly HttpClient _httpClient;
     private readonly string _apiKey;
     private readonly string _apiSecret;
     
-    public SecureApiService()
+    public SecureApiService(HttpClient httpClient)
     {
-        _apiKey = EnvironmentHelper.GetEnvironmentVariable("API_KEY");
-        _apiSecret = EnvironmentHelper.GetEnvironmentVariable("API_SECRET");
+        _httpClient = httpClient;
+        _apiKey = Environment.GetEnvironmentVariable("API_KEY") ?? "";
+        _apiSecret = Environment.GetEnvironmentVariable("API_SECRET") ?? "";
         
         if (string.IsNullOrEmpty(_apiKey) || string.IsNullOrEmpty(_apiSecret))
         {
@@ -562,10 +412,10 @@ public class ApplicationConfig
         }
         
         // Override with environment variables
-        config.Database.ConnectionString = EnvironmentHelper.GetEnvironmentVariable(
-            "DATABASE_CONNECTION", config.Database.ConnectionString);
-        config.Security.JwtSecret = EnvironmentHelper.GetEnvironmentVariable(
-            "JWT_SECRET", config.Security.JwtSecret);
+        config.Database.ConnectionString = Environment.GetEnvironmentVariable("DATABASE_CONNECTION")
+            ?? config.Database.ConnectionString;
+        config.Security.JwtSecret = Environment.GetEnvironmentVariable("JWT_SECRET")
+            ?? config.Security.JwtSecret;
         
         return config;
     }
@@ -606,7 +456,7 @@ public class ApplicationConfig
 
 ## 🔗 Dependencies
 
-PowerCSharp.Utilities depends on:
+PowerCSharp.Helpers depends on:
 
 - **PowerCSharp.Core** - Shared interfaces and base functionality
 - **System.Text.Json** - JSON serialization and deserialization

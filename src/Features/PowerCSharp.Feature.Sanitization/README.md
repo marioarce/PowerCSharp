@@ -27,6 +27,7 @@ Pair this package with `PowerCSharp.Feature.Sanitization.Abstractions` (engine +
 
 ```csharp
 using PowerCSharp.Feature.Sanitization;
+using PowerCSharp.Features;
 
 builder.Services.AddPowerFeatures(builder.Configuration, o =>
     o.ScanAssemblies(typeof(SanitizationFeatureModule).Assembly));

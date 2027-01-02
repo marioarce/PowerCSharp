@@ -10,6 +10,7 @@ this dependency is isolated here and never enters apps that don't reference this
 ```csharp
 using PowerCSharp.Feature.Cache;
 using PowerCSharp.Feature.Cache.BitFaster;
+using PowerCSharp.Features;
 
 builder.Services
     .AddPowerFeatures(builder.Configuration, o => o.ScanAssemblies(typeof(CacheFeatureModule).Assembly))

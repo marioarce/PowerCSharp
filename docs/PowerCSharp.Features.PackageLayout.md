@@ -152,8 +152,8 @@ Entry points: AddPowerFeatures() / UsePowerFeatures().
 
 Bundle of lightweight ASP.NET Core capabilities, turned on or off in configuration: CORS, correlation
 ID, exception handling, security headers, health checks, sanitization, JWT wiring.
-Toggle each via PowerFeatures:<Key>:Enabled. Any built-in can be disabled and replaced
-by a custom Pluggable Feature.
+Toggle each via PowerFeatures:<Key>:Enabled. To use your own version of one, turn it
+off and register a module with a different FeatureKey.
 
 - **Package ID:** PowerCSharp.BuiltInFeatures
 - **Depends on:** PowerCSharp.Features + Microsoft.AspNetCore.App

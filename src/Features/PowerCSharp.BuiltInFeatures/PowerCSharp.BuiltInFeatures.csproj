@@ -10,7 +10,7 @@
     <PackageId>PowerCSharp.BuiltInFeatures</PackageId>
     <PackageVersion>$(PowerCSharpFeaturesVersion)</PackageVersion>
     <Title>PowerCSharp Built-in Features</Title>
-    <Description>Common ASP.NET Core setup, each part behind a flag. Starts with CORS. Turn each part on or off in configuration with PowerFeatures:&lt;Key&gt;:Enabled. You can replace any of them with your own feature module.</Description>
+    <Description>Common ASP.NET Core setup, each part behind a flag. Starts with CORS. Turn each part on or off in configuration with PowerFeatures:&lt;Key&gt;:Enabled. To use your own version of one, turn it off and register a module with a different key.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>PowerCSharp.BuiltInFeatures.png</PackageIcon>
     <PackageTags>csharp;dotnet;features;feature-flags;aspnetcore;cors;clean-architecture</PackageTags>

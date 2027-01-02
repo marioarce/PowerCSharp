@@ -101,7 +101,7 @@ public class MyMvcFilter : ActionFilterAttribute
 Framework-compatible validation helpers with custom attributes.
 
 ```csharp
-using PowerCSharp.Compatibility.Utilities;
+using System.Linq;
 using PowerCSharp.Compatibility.Utilities.Attributes;
 
 // Method parameter validation
@@ -112,10 +112,6 @@ public void ProcessData([ValidatedNotNull] string input, int count)
     
     // Additional validation logic
 }
-
-// Validation helper usage
-bool isValid = ValidationHelper.IsValidEmail("user@example.com");
-bool isNumeric = ValidationHelper.IsNumeric("12345");
 ```
 
 ## 🏗️ Architecture
@@ -126,11 +122,16 @@ PowerCSharp.Compatibility/
 ├── Extensions/
 │   └── StringExtensions.cs          # System.Web URL utilities
 ├── Helpers/
-│   └── AsyncHelper.cs               # Async-to-sync bridging
+│   ├── AsyncHelper.cs               # Async-to-sync bridging
+│   └── TimestampHelper.cs           # Timestamps
+├── Http/
+│   ├── HttpRequestBaseExtensions.cs
+│   └── HttpRequestExtensions.cs
+├── Net/
+│   └── HttpRequestMessageExtensions.cs  # Request cloning
 └── Utilities/
-    ├── Attributes/
-    │   └── ValidatedNotNullAttribute.cs  # Validation attributes
-    └── ValidationHelper.cs          # Framework-compatible validation
+    └── Attributes/
+        └── ValidatedNotNullAttribute.cs  # Validation attributes
 ```
 
 ### Dependencies
@@ -154,7 +155,7 @@ using PowerCSharp.Compatibility.Extensions;
 string url = oldUrl.AppendQueryParameters(params);
 
 // Phase 3: Modern .NET with PowerCSharp.Extensions  
-using PowerCSharp.Extensions;
+using PowerCSharp.Extensions.AspNetCore.Extensions;
 Uri uri = new Uri(oldUrl).AddParameter("key", "value");
 ```
 
@@ -258,7 +259,7 @@ public class UserAuthorizationFilter : ActionFilterAttribute
 
 ```csharp
 using PowerCSharp.Compatibility.Extensions;
-using PowerCSharp.Compatibility.Utilities;
+using System.Linq;
 
 public class LegacyApiService
 {
@@ -281,8 +282,8 @@ public class LegacyApiService
     
     public bool ValidateRequest(string request)
     {
-        return !string.IsNullOrEmpty(request) && 
-               ValidationHelper.IsNumeric(request.Substring(0, 4));
+        return !string.IsNullOrEmpty(request) && request.Length >= 4 &&
+               request.Substring(0, 4).All(char.IsDigit);
     }
 }
 ```

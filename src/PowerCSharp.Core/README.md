@@ -102,12 +102,27 @@ public interface IDynamicOrderProvider<T>
 ```csharp
 using PowerCSharp.Core.Interfaces.Extensions.Linq;
 
-// Create a dynamic filter provider
-var filterProvider = new DynamicFilterProvider<Person>();
+// The package has the interfaces. Write your own implementations
+public class FilterProvider<T> : IDynamicFilterProvider<T>
+{
+    private Func<T, bool> _filter = _ => true;
+
+    public void SetFilter(Func<T, bool> filter) => _filter = filter;
+    public Func<T, bool> GetFilter() => _filter;
+}
+
+public class OrderProvider<T> : IDynamicOrderProvider<T>
+{
+    private List<(Func<T, object>, bool)> _delegates = new();
+
+    public void SetOrderDelegates(List<(Func<T, object>, bool)> delegates) => _delegates = delegates;
+    public List<(Func<T, object>, bool)> GetOrderDelegates() => _delegates;
+}
+
+var filterProvider = new FilterProvider<Person>();
 filterProvider.SetFilter(person => person.Age > 18 && person.Name.Contains("John"));
 
-// Create a dynamic order provider
-var orderProvider = new DynamicOrderProvider<Person>();
+var orderProvider = new OrderProvider<Person>();
 orderProvider.SetOrderDelegates(new List<(Func<Person, object>, bool)>
 {
     (person => person.Name, false),  // Ascending by Name
@@ -137,7 +152,7 @@ Other PowerCSharp packages reference PowerCSharp.Core for:
 
 #### With PowerCSharp.Extensions
 ```csharp
-using PowerCSharp.Extensions;
+using PowerCSharp.Extensions.Collections;
 using PowerCSharp.Core.Interfaces.Extensions.Linq;
 
 // Your custom filter implementation
@@ -151,14 +166,14 @@ public class PersonFilterProvider : IDynamicFilterProvider<Person>
 
 // Use with PowerCSharp.Extensions
 var people = new List<Person>();
-var filtered = people.Filter(new PersonFilterProvider());
+var filtered = people.FilterDynamic(new PersonFilterProvider());
 ```
 
 #### With Configuration
 ```csharp
 using Microsoft.Extensions.Configuration;
-using PowerCSharp.Extensions;
 using PowerCSharp.Core.Interfaces.Extensions.Configuration;
+using PowerCSharp.Extensions.AspNetCore.Extensions;
 
 public class DatabaseOptions : IAppOptions
 {

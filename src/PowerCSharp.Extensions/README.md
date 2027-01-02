@@ -55,7 +55,7 @@ var lastDay = date.LastDayOfMonth();         // Last day of month
 Powerful string manipulation and validation methods.
 
 ```csharp
-using PowerCSharp.Extensions;
+using PowerCSharp.Extensions.Strings;
 
 string text = "hello world";
 bool isEmpty = text.IsNullOrWhiteSpace();    // false
@@ -70,7 +70,7 @@ bool isValid = "https://example.com".IsValidUrl(); // true
 Enhanced collection operations for better data manipulation.
 
 ```csharp
-using PowerCSharp.Extensions;
+using PowerCSharp.Extensions.Collections;
 
 var numbers = new List<int> { 1, 2, 3, 4, 5 };
 bool isEmpty = numbers.IsNullOrEmpty();       // false
@@ -88,21 +88,19 @@ int removed = list.RemoveAll(x => x == "remove"); // 1
 Advanced LINQ operations with dynamic expression parsing.
 
 ```csharp
-using PowerCSharp.Extensions;
+using PowerCSharp.Extensions.Collections;
+using PowerCSharp.Extensions.Linq;
 
 // Dynamic expression parsing
-string expression = "Age > 18 && Name.Contains('John')";
+string expression = "Age > 18 && Name.Contains(\"John\")";
 var predicate = expression.GetExpressionDelegate<Person>();
 
 // Dynamic ordering
 string orderExpression = "Name DESC, Age ASC";
 var orderDelegates = orderExpression.GetOrderDelegates<Person>();
 
-// Dynamic filtering and ordering
-var filterProvider = new DynamicFilterProvider<Person>();
-var orderProvider = new DynamicOrderProvider<Person>();
-var filtered = people.Filter(filterProvider);
-var ordered = people.Order(orderProvider);
+// Use the parsed filter on a collection
+var filtered = people.Filter(predicate);
 ```
 
 ### 📄 JSON & XML Extensions
@@ -110,7 +108,8 @@ var ordered = people.Order(orderProvider);
 Simplified JSON and XML document manipulation.
 
 ```csharp
-using PowerCSharp.Extensions;
+using PowerCSharp.Extensions.Json;
+using PowerCSharp.Extensions.Xml;
 using System.Text.Json;
 
 // JSON element access
@@ -129,7 +128,8 @@ var dict = xml.Flatten();                     // Dictionary with XML structure
 Enhanced object manipulation and type operations.
 
 ```csharp
-using PowerCSharp.Extensions;
+using PowerCSharp.Extensions.Objects;
+using PowerCSharp.Extensions.Types;
 
 // Object utilities
 string text = "test";
@@ -140,11 +140,11 @@ bool isTrue = "true".TryGetBool(out bool result); // result = true
 // Generic operations
 var person = new Person { Name = "John", Age = 30 };
 var copy = new Person();
-person.CopyPropertiesTo(copy);                // Copies matching properties
+GenericExtensions.CopyPropertiesTo(person, copy);                // Copies matching properties
 
 // Type operations
 bool isDefault = default(int).IsDefault();     // true
-string typeName = typeof(List<string>).GetGenericTypeName(); // "List<String>"
+string typeName = new List<string>().GetGenericTypeName(); // "List<String>"
 ```
 
 ### 🌊 Stream Extensions
@@ -152,7 +152,7 @@ string typeName = typeof(List<string>).GetGenericTypeName(); // "List<String>"
 Asynchronous stream operations and cloning.
 
 ```csharp
-using PowerCSharp.Extensions;
+using PowerCSharp.Extensions.Streams;
 
 using var originalStream = new MemoryStream(Encoding.UTF8.GetBytes("test data"));
 using var destinationStream = new MemoryStream();
@@ -166,7 +166,7 @@ await originalStream.CloneAsync(destinationStream);
 Generate consistent hash values from objects for caching and identification.
 
 ```csharp
-using PowerCSharp.Extensions;
+using PowerCSharp.Extensions.Objects;
 
 var person = new { Name = "John", Age = 30, Email = "john@example.com" };
 string hash = person.ComputeHash(); // "A1B2C3D4E5F67890" (16-char hex string)
@@ -189,7 +189,7 @@ string fallbackHash = problematicObj.ComputeHash(); // Returns fallback hash bas
 CWE-73 compliant path operations with directory traversal protection.
 
 ```csharp
-using PowerCSharp.Extensions;
+using PowerCSharp.Extensions.IO;
 
 string basePath = "/var/www/uploads";
 string userFile = "../../etc/passwd"; // Malicious attempt
