@@ -15,7 +15,8 @@ Disk cache provider that survives restarts.
 - LRU eviction with configurable count cap and TTL expiry.
 - Background cleanup via portable timer (all TFMs) + `IHostedService` on net8.0 for graceful shutdown.
 - Single JSON index file for fast lookups.
-- Locking per key, inside one process. Do not share a cache directory between processes.
+- Locking per key, inside one process.
+- `EnableCrossProcessLocking` lets processes on the same machine share a cache directory. It is off by default.
 
 ## Installation
 
@@ -45,6 +46,14 @@ Configuration section:
   }
 }
 ```
+
+## Sharing a directory between processes
+
+Set `EnableCrossProcessLocking` to `true` in every process that uses the directory, and give all of them the same `DirectoryPath`. Each process then sees the entries of the others.
+
+- It works between processes on the same machine. It does not work over a network share, or between containers that only share a volume.
+- Every operation waits for one lock on the directory and reads the index file again, so it is slower. Keep it off when one process uses the directory.
+- `GetOrCreate` runs the factory once per process. Two processes that miss the same key at the same time can both run it, and the last value stays.
 
 ## Manual control
 

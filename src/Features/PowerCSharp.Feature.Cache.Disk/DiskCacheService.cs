@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -9,17 +11,17 @@ using PowerCSharp.Helpers;
 namespace PowerCSharp.Feature.Cache.Disk;
 
 /// <summary>
-/// Disk-backed LRU cache implementation with atomic writes, locking per key inside one process, and background cleanup.
-/// Targets net8.0.
+/// Disk-backed LRU cache implementation with atomic writes, locking per key, and background cleanup.
+/// With <see cref="DiskCacheFeatureOptions.EnableCrossProcessLocking"/> on, processes on the same machine can share
+/// one directory. Targets net8.0.
 /// </summary>
 public sealed class DiskCacheService : IDiskCacheService, IDisposable
 {
     private const string ProviderName = "DiskCache";
     private const string CacheType = "Disk";
 
-    // Mutex prefixes for cross-process synchronization
-    private const string IndexMutexPrefix = "Global\\PowerCSharp_DiskCache_Index_";
-    private const string KeyMutexPrefix = "Global\\PowerCSharp_DiskCache_Key_";
+    // Mutex prefix for cross-process synchronization
+    private const string StoreMutexPrefix = "Global\\PowerCSharp_DiskCache_";
 
     // Performance and validation thresholds
     private const int LargeCacheThreshold = 100_000;
@@ -36,18 +38,22 @@ public sealed class DiskCacheService : IDiskCacheService, IDisposable
 
     // Semaphore and concurrency constants
     private const int SemaphoreMaxConcurrency = 1;
+
+    private static readonly TimeSpan AbandonedTempFileAge = TimeSpan.FromHours(1);
     
     private readonly DiskCacheFeatureOptions _options;
     private readonly ILogger<DiskCacheService> _logger;
     private readonly string _rootDirectory;
     private readonly string _indexPath;
-    private readonly object _indexLock = new();
+
+    // Guards the index, the index file and the mutex. Never await while holding it.
+    private readonly object _storeLock = new();
+    private readonly Mutex? _storeMutex;
+    private int _storeDepth;
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _keyLocks = new();
 
     private DiskCacheIndex _index = new();
     private System.Threading.Timer? _cleanupTimer;
-    private readonly ConcurrentDictionary<string, Mutex?> _keyMutexes = new();
-    private Mutex? _indexMutex;
     private bool _disposed;
 
     /// <summary>Creates the disk cache, ensuring the storage directory exists.</summary>
@@ -92,17 +98,22 @@ public sealed class DiskCacheService : IDiskCacheService, IDisposable
 
         _indexPath = Path.Combine(_rootDirectory, IndexFileName);
 
-        LoadIndex();
+        // The mutex must exist before the first read of the index
+        if (_options.EnableCrossProcessLocking)
+        {
+            _storeMutex = CreateStoreMutex(_rootDirectory);
+        }
+
+        InStore(() =>
+        {
+            LoadIndex();
+            DeleteAbandonedTempFiles();
+            return true;
+        });
 
         if (_options.EnableBackgroundCleanup)
         {
             StartCleanupTimer();
-        }
-
-        // Initialize cross-process Mutex if enabled
-        if (_options.EnableCrossProcessLocking)
-        {
-            _indexMutex = CreateIndexMutex();
         }
 
         _logger.LogInformation("Disk cache initialized at {Directory}", _rootDirectory);
@@ -159,7 +170,7 @@ public sealed class DiskCacheService : IDiskCacheService, IDisposable
                 Directory.CreateDirectory(fullPath);
                 
                 // Test write access by creating a temporary file
-                var testFile = Path.Combine(fullPath, TestAccessFileName);
+                var testFile = Path.Combine(fullPath, $"{TestAccessFileName}_{Guid.NewGuid():N}");
 
                 try
                 {
@@ -231,7 +242,7 @@ public sealed class DiskCacheService : IDiskCacheService, IDisposable
         var interval = TimeSpan.FromSeconds(_options.CleanupIntervalSeconds);
 
         _cleanupTimer = new System.Threading.Timer(
-            async _ => await PurgeExpiredAsync().ConfigureAwait(false),
+            _ => RunBackgroundCleanup(),
             null,
             interval,
             interval);
@@ -239,80 +250,70 @@ public sealed class DiskCacheService : IDiskCacheService, IDisposable
         _logger.LogDebug("Background cleanup timer started with interval {Interval}s", _options.CleanupIntervalSeconds);
     }
 
-    /// <summary>
-    /// Creates the index Mutex for cross-process coordination.
-    /// </summary>
-    private Mutex CreateIndexMutex()
+    private void RunBackgroundCleanup()
     {
-        var mutexName = $"{IndexMutexPrefix}{_rootDirectory.GetHashCode():X8}";
-        
-        // Use simple Mutex creation for all TFMs to avoid security complexity
-        return new Mutex(false, mutexName);
-    }
-
-    /// <summary>
-    /// Gets or creates a Mutex for a specific key.
-    /// </summary>
-    private Mutex GetKeyMutex(string key)
-    {
-        if (!_options.EnableCrossProcessLocking)
+        try
         {
-            throw new InvalidOperationException("Cross-process locking is disabled");
+            PurgeExpired();
         }
-
-        return _keyMutexes.GetOrAdd(key, k =>
+        catch (Exception ex)
         {
-            var mutexName = $"{KeyMutexPrefix}{k.GetHashCode():X8}";
-            return new Mutex(false, mutexName);
-        })!;
+            // An exception that leaves a timer callback stops the process
+            _logger.LogError(ex, "Background cleanup of the disk cache failed");
+        }
     }
 
     /// <summary>
-    /// Executes an action with index Mutex protection.
+    /// Creates the mutex that all processes with the same cache directory share.
     /// </summary>
-    private void WithIndexLock(Action action)
+    private static Mutex CreateStoreMutex(string directory)
     {
-        if (_options.EnableCrossProcessLocking && _indexMutex != null)
+        // string.GetHashCode() is different in every process, so the name uses SHA-256.
+        // Upper case gives one name on file systems that ignore case.
+        var path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory)).ToUpperInvariant();
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(path)));
+
+        return new Mutex(false, StoreMutexPrefix + hash);
+    }
+
+    /// <summary>
+    /// Runs an action that reads or changes the index or the cache files. With cross-process locking on, it also takes
+    /// the shared mutex and loads the changes of the other processes first.
+    /// The action must be synchronous, because a mutex belongs to the thread that took it.
+    /// </summary>
+    private T InStore<T>(Func<T> action)
+    {
+        lock (_storeLock)
         {
-            _indexMutex.WaitOne();
+            // An inner call already has the mutex and the current index
+            if (_storeMutex == null || _storeDepth > 0)
+            {
+                return action();
+            }
 
             try
             {
-                action();
+                _storeMutex.WaitOne();
             }
-            finally
+            catch (AbandonedMutexException)
             {
-                _indexMutex.ReleaseMutex();
+                // The mutex is ours now. Files are moved into place, so none of them is half written.
+                _logger.LogWarning("Another process stopped while it was using the disk cache at {Directory}", _rootDirectory);
             }
-        }
-        else
-        {
-            action();
-        }
-    }
 
-    /// <summary>
-    /// Executes an action with key Mutex protection.
-    /// </summary>
-    private void WithKeyLock(string key, Action action)
-    {
-        if (_options.EnableCrossProcessLocking)
-        {
-            var keyMutex = GetKeyMutex(key);
-            keyMutex.WaitOne();
+            _storeDepth++;
 
             try
             {
-                action();
+                ReloadIndex();
+
+                return action();
             }
             finally
             {
-                keyMutex.ReleaseMutex();
+                _storeDepth--;
+                _storeMutex.ReleaseMutex();
             }
-        }
-        else
-        {
-            action();
         }
     }
 
@@ -325,39 +326,16 @@ public sealed class DiskCacheService : IDiskCacheService, IDisposable
 
         try
         {
-            if (!TryGetEntry(key, out var entry))
+            using var read = OpenEntry(key);
+
+            if (read.Stream == null)
             {
                 return default;
             }
 
-            if (entry == null)
-            {
-                return default;
-            }
-
-            if (IsExpired(entry))
-            {
-                RemoveEntry(key);
-                return default;
-            }
-
-            UpdateLastAccessed(key, entry);
-
-            var filePath = Path.Combine(_rootDirectory, entry.FilePath);
-
-            if (!File.Exists(filePath))
-            {
-                _logger.LogWarning("Cache file missing for key {Key}, removing from index", key);
-                RemoveEntry(key);
-                return default;
-            }
-
-            using (var stream = File.OpenRead(filePath))
-            {
-                var value = await JsonSerializer.DeserializeAsync<T>(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
-
-                return value;
-            }
+            return await JsonSerializer
+                .DeserializeAsync<T>(read.Stream, cancellationToken: cancellationToken)
+                .ConfigureAwait(false);
         }
         finally
         {
@@ -374,46 +352,7 @@ public sealed class DiskCacheService : IDiskCacheService, IDisposable
 
         try
         {
-            WithKeyLock(key, async() =>
-            {
-                var fileName = HashFileName(key);
-                var filePath = Path.Combine(_rootDirectory, fileName);
-
-                // Atomic write: temp file then move
-                var tempPath = filePath + ".tmp";
-
-                using (var stream = File.Create(tempPath))
-                {
-                    await JsonSerializer
-                        .SerializeAsync(stream, value, cancellationToken: cancellationToken)
-                        .ConfigureAwait(false);
-                }
-
-                if (File.Exists(filePath))
-                {
-                    File.Delete(filePath);
-                }
-
-                File.Move(tempPath, filePath);
-
-                // Update index
-                var now = DateTime.UtcNow;
-
-                var entry = new DiskCacheIndexEntry
-                {
-                    FilePath = fileName,
-                    CreatedAtUtc = now,
-                    LastAccessedUtc = now,
-                    ExpiresAtUtc = _options.DefaultTtlSeconds > 0 ? now.AddSeconds(_options.DefaultTtlSeconds) : null
-                };
-
-                lock (_indexLock)
-                {
-                    _index.Entries[key] = entry;
-                    EvictIfNeeded();
-                    SaveIndex();
-                }
-            });
+            await SetCoreAsync(key, value, HashFileName(key), ttl: null, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -422,51 +361,10 @@ public sealed class DiskCacheService : IDiskCacheService, IDisposable
     }
 
     /// <inheritdoc />
-    public async ValueTask<T?> GetAsync<T>(string key, CacheFileKind fileKind, CancellationToken cancellationToken = default)
+    public ValueTask<T?> GetAsync<T>(string key, CacheFileKind fileKind, CancellationToken cancellationToken = default)
     {
-        var keyLock = _keyLocks.GetOrAdd(key, _ => new SemaphoreSlim(SemaphoreMaxConcurrency, SemaphoreMaxConcurrency));
-
-        await keyLock.WaitAsync(cancellationToken).ConfigureAwait(false);
-
-        try
-        {
-            if (!TryGetEntry(key, out var entry))
-            {
-                return default;
-            }
-
-            if (entry == null)
-            {
-                return default;
-            }
-
-            if (IsExpired(entry))
-            {
-                RemoveEntry(key);
-                return default;
-            }
-
-            UpdateLastAccessed(key, entry);
-
-            var filePath = Path.Combine(_rootDirectory, entry.FilePath);
-
-            if (!File.Exists(filePath))
-            {
-                _logger.LogWarning("Cache file missing for key {Key}, removing from index", key);
-                RemoveEntry(key);
-                return default;
-            }
-
-            using (var stream = File.OpenRead(filePath))
-            {
-                var value = await JsonSerializer.DeserializeAsync<T>(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
-                return value;
-            }
-        }
-        finally
-        {
-            keyLock.Release();
-        }
+        // The index entry already has the file name, which includes the file kind
+        return GetAsync<T>(key, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -478,45 +376,7 @@ public sealed class DiskCacheService : IDiskCacheService, IDisposable
 
         try
         {
-            WithKeyLock(key, async() =>
-            {
-                var fileName = HashFileName(key, fileKind);
-                var filePath = Path.Combine(_rootDirectory, fileName);
-
-                // Atomic write: temp file then move
-                var tempPath = filePath + ".tmp";
-
-                using (var stream = File.Create(tempPath))
-                {
-                    await JsonSerializer
-                        .SerializeAsync(stream, value, cancellationToken: cancellationToken)
-                        .ConfigureAwait(false);
-                }
-
-                if (File.Exists(filePath))
-                {
-                    File.Delete(filePath);
-                }
-
-                File.Move(tempPath, filePath);
-
-                // Update index
-                var now = DateTime.UtcNow;
-                var entry = new DiskCacheIndexEntry
-                {
-                    FilePath = fileName,
-                    CreatedAtUtc = now,
-                    LastAccessedUtc = now,
-                    ExpiresAtUtc = _options.DefaultTtlSeconds > 0 ? now.AddSeconds(_options.DefaultTtlSeconds) : null
-                };
-
-                lock (_indexLock)
-                {
-                    _index.Entries[key] = entry;
-                    EvictIfNeeded();
-                    SaveIndex();
-                }
-            });
+            await SetCoreAsync(key, value, HashFileName(key, fileKind), ttl: null, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -534,71 +394,40 @@ public sealed class DiskCacheService : IDiskCacheService, IDisposable
 
         try
         {
-            if (!TryGetEntry(key, out var entry))
+            using var read = OpenEntry(key);
+
+            if (read.Status == ReadStatus.NotFound)
             {
                 return CacheResult<T>.NotFound(key, ProviderName, CacheType, stopwatch.Elapsed);
             }
 
-            if (entry == null)
+            if (read.Status == ReadStatus.Expired)
             {
-                return CacheResult<T>.NotFound(key, ProviderName, CacheType, stopwatch.Elapsed);
+                return CacheResult<T>.Expired(read.Metadata!, ProviderName, CacheType, stopwatch.Elapsed);
             }
 
-            if (IsExpired(entry))
+            if (read.Stream == null)
             {
-                var metadata = CreateMetadata(key, entry, isFresh: false);
-                RemoveEntry(key);
-
-                return CacheResult<T>.Expired(metadata, ProviderName, CacheType, stopwatch.Elapsed);
-            }
-
-            UpdateLastAccessed(key, entry);
-
-            var filePath = Path.Combine(_rootDirectory, entry.FilePath);
-
-            if (!File.Exists(filePath))
-            {
-                _logger.LogWarning("Cache file missing for key {Key}, removing from index", key);
-                RemoveEntry(key);
-
                 return CacheResult<T>.Error(key, ProviderName, CacheType, stopwatch.Elapsed);
             }
 
-            long fileSize = 0;
-            T? value = default;
+            var value = await JsonSerializer
+                .DeserializeAsync<T>(read.Stream, cancellationToken: ct)
+                .ConfigureAwait(false);
 
-            try
-            {
-                fileSize = new FileInfo(filePath).Length;
-                using (var stream = File.OpenRead(filePath))
-                {
-                    value = await JsonSerializer
-                        .DeserializeAsync<T>(stream, cancellationToken: ct)
-                        .ConfigureAwait(false);
-                }
+            return value != null
+                ? CacheResult<T>.Success(value, read.Metadata!, ProviderName, CacheType, stopwatch.Elapsed)
+                : CacheResult<T>.Error(key, ProviderName, CacheType, stopwatch.Elapsed);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to read cache file for key {Key}", key);
 
-                if (value != null)
-                {
-                    var metadata = CreateMetadata(key, entry, fileSize, filePath, isFresh: true);
-
-                    return CacheResult<T>.Success(value, metadata, ProviderName, CacheType, stopwatch.Elapsed);
-                }
-                else
-                {
-                    return CacheResult<T>.Error(key, ProviderName, CacheType, stopwatch.Elapsed);
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Failed to read cache file for key {Key}", key);
-
-                return CacheResult<T>.Error(key, ProviderName, CacheType, stopwatch.Elapsed);
-            }
+            return CacheResult<T>.Error(key, ProviderName, CacheType, stopwatch.Elapsed);
         }
         finally
         {
             keyLock.Release();
-            stopwatch.Stop();
         }
     }
 
@@ -613,36 +442,23 @@ public sealed class DiskCacheService : IDiskCacheService, IDisposable
     public async ValueTask<CacheEntryMetadata?> GetMetadataAsync(string key, CancellationToken cancellationToken = default)
     {
         var keyLock = _keyLocks.GetOrAdd(key, _ => new SemaphoreSlim(SemaphoreMaxConcurrency, SemaphoreMaxConcurrency));
+
         await keyLock.WaitAsync(cancellationToken).ConfigureAwait(false);
 
         try
         {
-            if (!TryGetEntry(key, out var entry))
+            return InStore(() =>
             {
-                return null;
-            }
-
-            if (entry == null)
-            {
-                return null;
-            }
-
-            var filePath = Path.Combine(_rootDirectory, entry.FilePath);
-            long? fileSize = null;
-
-            if (File.Exists(filePath))
-            {
-                try
+                if (!_index.Entries.TryGetValue(key, out var entry))
                 {
-                    fileSize = new FileInfo(filePath).Length;
+                    return null;
                 }
-                catch (Exception ex)
-                {
-                    _logger.LogWarning(ex, "Failed to get file size for key {Key}", key);
-                }
-            }
 
-            return CreateMetadata(key, entry, fileSize, filePath, isFresh: false);
+                var filePath = Path.Combine(_rootDirectory, entry.FilePath);
+                var file = new FileInfo(filePath);
+
+                return CreateMetadata(key, entry, file.Exists ? file.Length : null, filePath, isFresh: false);
+            });
         }
         finally
         {
@@ -704,7 +520,7 @@ public sealed class DiskCacheService : IDiskCacheService, IDisposable
 
         try
         {
-            RemoveEntry(key);
+            RemoveAndSave(key);
         }
         finally
         {
@@ -721,7 +537,7 @@ public sealed class DiskCacheService : IDiskCacheService, IDisposable
 
         try
         {
-            RemoveEntry(key);
+            RemoveAndSave(key);
         }
         finally
         {
@@ -732,17 +548,16 @@ public sealed class DiskCacheService : IDiskCacheService, IDisposable
     /// <inheritdoc />
     public void Clear(CancellationToken ct = default)
     {
-        lock (_indexLock)
+        InStore(() =>
         {
-            var allKeys = _index.Entries.Keys.ToList();
-
-            foreach (var key in allKeys)
+            foreach (var key in _index.Entries.Keys.ToList())
             {
                 RemoveEntry(key);
             }
 
             SaveIndex();
-        }
+            return true;
+        });
     }
 
     /// <inheritdoc />
@@ -754,10 +569,7 @@ public sealed class DiskCacheService : IDiskCacheService, IDisposable
     /// <inheritdoc />
     public IReadOnlyCollection<string> GetKeys(CancellationToken ct = default)
     {
-        lock (_indexLock)
-        {
-            return _index.Entries.Keys.ToArray();
-        }
+        return InStore(() => _index.Entries.Keys.ToArray());
     }
 
     /// <inheritdoc />
@@ -785,159 +597,22 @@ public sealed class DiskCacheService : IDiskCacheService, IDisposable
     }
 
     /// <inheritdoc />
-    public async ValueTask<CacheResult<T>> GetWithResultAsync<T>(string key, CacheFileKind fileKind, CancellationToken ct = default)
+    public ValueTask<CacheResult<T>> GetWithResultAsync<T>(string key, CacheFileKind fileKind, CancellationToken ct = default)
     {
-        var stopwatch = System.Diagnostics.Stopwatch.StartNew();
-        var keyLock = _keyLocks.GetOrAdd(key, _ => new SemaphoreSlim(SemaphoreMaxConcurrency, SemaphoreMaxConcurrency));
-        await keyLock.WaitAsync(ct).ConfigureAwait(false);
-
-        try
-        {
-            if (!TryGetEntry(key, out var entry))
-            {
-                return CacheResult<T>.NotFound(key, ProviderName, CacheType, stopwatch.Elapsed);
-            }
-
-            if (entry == null)
-            {
-                return CacheResult<T>.NotFound(key, ProviderName, CacheType, stopwatch.Elapsed);
-            }
-
-            if (IsExpired(entry))
-            {
-                var metadata = CreateMetadata(key, entry, isFresh: false);
-
-                RemoveEntry(key);
-
-                return CacheResult<T>.Expired(metadata, ProviderName, CacheType, stopwatch.Elapsed);
-            }
-
-            UpdateLastAccessed(key, entry);
-            var filePath = Path.Combine(_rootDirectory, entry.FilePath);
-
-            if (!File.Exists(filePath))
-            {
-                _logger.LogWarning("Cache file missing for key {Key}, removing from index", key);
-                RemoveEntry(key);
-                return CacheResult<T>.Error(key, ProviderName, CacheType, stopwatch.Elapsed);
-            }
-
-            long fileSize = 0;
-            T? value = default;
-
-            try
-            {
-                fileSize = new FileInfo(filePath).Length;
-                using (var stream = File.OpenRead(filePath))
-                {
-                    value = await JsonSerializer.DeserializeAsync<T>(stream, cancellationToken: ct).ConfigureAwait(false);
-                }
-
-                if (value != null)
-                {
-                    var metadata = CreateMetadata(key, entry, fileSize, filePath, isFresh: true);
-                    return CacheResult<T>.Success(value, metadata, ProviderName, CacheType, stopwatch.Elapsed);
-                }
-                else
-                {
-                    return CacheResult<T>.Error(key, ProviderName, CacheType, stopwatch.Elapsed);
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Failed to read cache file for key {Key}", key);
-                return CacheResult<T>.Error(key, ProviderName, CacheType, stopwatch.Elapsed);
-            }
-        }
-        finally
-        {
-            keyLock.Release();
-            stopwatch.Stop();
-        }
+        // The index entry already has the file name, which includes the file kind
+        return GetWithResultAsync<T>(key, ct);
     }
 
     /// <inheritdoc />
-    public async ValueTask<T> GetOrCreateAsync<T>(string key, Func<Task<T>> factory, TimeSpan? ttl = null, CancellationToken ct = default)
+    public ValueTask<T> GetOrCreateAsync<T>(string key, Func<Task<T>> factory, TimeSpan? ttl = null, CancellationToken ct = default)
     {
-        var keyLock = _keyLocks.GetOrAdd(key, _ => new SemaphoreSlim(SemaphoreMaxConcurrency, SemaphoreMaxConcurrency));
-
-        await keyLock.WaitAsync(ct).ConfigureAwait(false);
-
-        try
-        {
-            // Try to get existing value
-            if (TryGetEntry(key, out var entry) && entry != null && !IsExpired(entry))
-            {
-                UpdateLastAccessed(key, entry);
-                var filePath = Path.Combine(_rootDirectory, entry.FilePath);
-
-                if (File.Exists(filePath))
-                {
-                    using (var stream = File.OpenRead(filePath))
-                    {
-                        var value = await JsonSerializer.DeserializeAsync<T>(stream, cancellationToken: ct).ConfigureAwait(false);
-                        return value!;
-                    }
-                }
-                else
-                {
-                    _logger.LogWarning("Cache file missing for key {Key}, removing from index", key);
-                    RemoveEntry(key);
-                }
-            }
-
-            // Create new value
-            var created = await factory().ConfigureAwait(false);
-            await SetAsync(key, created, ct).ConfigureAwait(false);
-
-            return created;
-        }
-        finally
-        {
-            keyLock.Release();
-        }
+        return GetOrCreateCoreAsync(key, HashFileName(key), factory, ttl, ct);
     }
 
     /// <inheritdoc />
-    public async ValueTask<T> GetOrCreateAsync<T>(string key, CacheFileKind fileKind, Func<Task<T>> factory, TimeSpan? ttl = null, CancellationToken ct = default)
+    public ValueTask<T> GetOrCreateAsync<T>(string key, CacheFileKind fileKind, Func<Task<T>> factory, TimeSpan? ttl = null, CancellationToken ct = default)
     {
-        var keyLock = _keyLocks.GetOrAdd(key, _ => new SemaphoreSlim(SemaphoreMaxConcurrency, SemaphoreMaxConcurrency));
-
-        await keyLock.WaitAsync(ct).ConfigureAwait(false);
-
-        try
-        {
-            // Try to get existing value
-            if (TryGetEntry(key, out var entry) && entry != null && !IsExpired(entry))
-            {
-                UpdateLastAccessed(key, entry);
-                var filePath = Path.Combine(_rootDirectory, entry.FilePath);
-
-                if (File.Exists(filePath))
-                {
-                    using (var stream = File.OpenRead(filePath))
-                    {
-                        var value = await JsonSerializer.DeserializeAsync<T>(stream, cancellationToken: ct).ConfigureAwait(false);
-                        return value!;
-                    }
-                }
-                else
-                {
-                    _logger.LogWarning("Cache file missing for key {Key}, removing from index", key);
-                    RemoveEntry(key);
-                }
-            }
-
-            // Create new value
-            var created = await factory().ConfigureAwait(false);
-            await SetAsync(key, created, fileKind, ct).ConfigureAwait(false);
-
-            return created;
-        }
-        finally
-        {
-            keyLock.Release();
-        }
+        return GetOrCreateCoreAsync(key, HashFileName(key, fileKind), factory, ttl, ct);
     }
 
     /// <inheritdoc />
@@ -978,7 +653,7 @@ public sealed class DiskCacheService : IDiskCacheService, IDisposable
     /// </summary>
     public void PurgeExpired()
     {
-        lock (_indexLock)
+        InStore(() =>
         {
             var expiredKeys = _index.Entries
                 .Where(kvp => IsExpired(kvp.Value))
@@ -995,7 +670,9 @@ public sealed class DiskCacheService : IDiskCacheService, IDisposable
                 SaveIndex();
                 _logger.LogInformation("Purged {Count} expired entries", expiredKeys.Count);
             }
-        }
+
+            return true;
+        });
     }
 
     /// <summary>
@@ -1003,28 +680,18 @@ public sealed class DiskCacheService : IDiskCacheService, IDisposable
     /// </summary>
     public void EvictToLimit()
     {
-        lock (_indexLock)
+        InStore(() =>
         {
-            if (_index.Entries.Count <= _options.MaxEntries)
+            var evicted = EvictIfNeeded();
+
+            if (evicted > 0)
             {
-                return;
+                SaveIndex();
+                _logger.LogInformation("Evicted {Count} LRU entries", evicted);
             }
 
-            var toEvict = _index.Entries
-                .OrderBy(kvp => kvp.Value.LastAccessedUtc)
-                .Take(_index.Entries.Count - _options.MaxEntries)
-                .Select(kvp => kvp.Key)
-                .ToList();
-
-            foreach (var key in toEvict)
-            {
-                RemoveEntry(key);
-            }
-
-            SaveIndex();
-
-            _logger.LogInformation("Evicted {Count} LRU entries", toEvict.Count);
-        }
+            return true;
+        });
     }
 
     /// <summary>
@@ -1043,65 +710,226 @@ public sealed class DiskCacheService : IDiskCacheService, IDisposable
         await Task.Run(() => EvictToLimit(), cancellationToken).ConfigureAwait(false);
     }
 
-    private bool TryGetEntry(string key, out DiskCacheIndexEntry? entry)
+    private async ValueTask<T> GetOrCreateCoreAsync<T>(string key, string fileName, Func<Task<T>> factory, TimeSpan? ttl, CancellationToken ct)
     {
-        lock (_indexLock)
-        {
-            return _index.Entries.TryGetValue(key, out entry);
-        }
-    }
+        var keyLock = _keyLocks.GetOrAdd(key, _ => new SemaphoreSlim(SemaphoreMaxConcurrency, SemaphoreMaxConcurrency));
 
-    private void UpdateLastAccessed(string key, DiskCacheIndexEntry? entry)
-    {
-        if (entry == null)
-        {
-            return;
-        }
+        await keyLock.WaitAsync(ct).ConfigureAwait(false);
 
-        lock (_indexLock)
+        try
         {
-            entry.LastAccessedUtc = DateTime.UtcNow;
-
-            SaveIndex();
-        }
-    }
-
-    private void RemoveEntry(string key)
-    {
-        WithKeyLock(key, () =>
-        {
-            lock (_indexLock)
+            using (var read = OpenEntry(key))
             {
-                if (_index.Entries.TryGetValue(key, out var entry))
+                if (read.Stream != null)
                 {
-                    var filePath = Path.Combine(_rootDirectory, entry.FilePath);
+                    var value = await JsonSerializer
+                        .DeserializeAsync<T>(read.Stream, cancellationToken: ct)
+                        .ConfigureAwait(false);
 
-                    if (File.Exists(filePath))
-                    {
-                        File.Delete(filePath);
-                    }
-
-                    _index.Entries.Remove(key);
+                    return value!;
                 }
             }
+
+            var created = await factory().ConfigureAwait(false);
+
+            // SetAsync would wait for the lock that this method holds
+            await SetCoreAsync(key, created, fileName, ttl, ct).ConfigureAwait(false);
+
+            return created;
+        }
+        finally
+        {
+            keyLock.Release();
+        }
+    }
+
+    /// <summary>
+    /// Finds an entry, updates its last access and opens its file. The caller must hold the in-process lock of the key.
+    /// An expired entry, or one without a file, is removed.
+    /// </summary>
+    private EntryRead OpenEntry(string key)
+    {
+        return InStore(() =>
+        {
+            if (!_index.Entries.TryGetValue(key, out var entry))
+            {
+                return new EntryRead(ReadStatus.NotFound);
+            }
+
+            if (IsExpired(entry))
+            {
+                var expired = CreateMetadata(key, entry, isFresh: false);
+                RemoveAndSave(key);
+
+                return new EntryRead(ReadStatus.Expired, expired);
+            }
+
+            var filePath = Path.Combine(_rootDirectory, entry.FilePath);
+
+            if (!File.Exists(filePath))
+            {
+                _logger.LogWarning("Cache file missing for key {Key}, removing from index", key);
+                RemoveAndSave(key);
+
+                return new EntryRead(ReadStatus.FileMissing);
+            }
+
+            entry.LastAccessedUtc = DateTime.UtcNow;
+            SaveIndex();
+
+            var stream = OpenFile(filePath);
+
+            return new EntryRead(
+                ReadStatus.Found,
+                CreateMetadata(key, entry, stream.Length, filePath, isFresh: true),
+                stream);
         });
     }
 
-    private void EvictIfNeeded()
+    private Stream OpenFile(string filePath)
     {
-        if (_index.Entries.Count > _options.MaxEntries)
+        // Another process can replace the file after the mutex is released, so read all of it now
+        if (_storeMutex != null)
         {
-            var toEvict = _index.Entries
-                .OrderBy(kvp => kvp.Value.LastAccessedUtc)
-                .Take(_index.Entries.Count - _options.MaxEntries)
-                .Select(kvp => kvp.Key)
-                .ToList();
-
-            foreach (var key in toEvict)
-            {
-                RemoveEntry(key);
-            }
+            return new MemoryStream(File.ReadAllBytes(filePath), writable: false);
         }
+
+        // The lock of the key prevents a new write while the file is open. Delete is shared for eviction and Clear.
+        return new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+    }
+
+    /// <summary>
+    /// Writes a value and its index entry. The caller must hold the in-process lock of the key.
+    /// </summary>
+    private async Task SetCoreAsync<T>(string key, T value, string fileName, TimeSpan? ttl, CancellationToken cancellationToken)
+    {
+        var filePath = Path.Combine(_rootDirectory, fileName);
+
+        // Atomic write: temp file then move. The name is unique, so that two writers never share a temp file.
+        var tempPath = CreateTempPath(filePath);
+
+        try
+        {
+            using (var stream = File.Create(tempPath))
+            {
+                await JsonSerializer
+                    .SerializeAsync(stream, value, cancellationToken: cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            InStore(() =>
+            {
+                File.Move(tempPath, filePath, overwrite: true);
+
+                // A value saved before with another file kind has another file name
+                if (_index.Entries.TryGetValue(key, out var previous) && previous.FilePath != fileName)
+                {
+                    File.Delete(Path.Combine(_rootDirectory, previous.FilePath));
+                }
+
+                var now = DateTime.UtcNow;
+
+                _index.Entries[key] = new DiskCacheIndexEntry
+                {
+                    FilePath = fileName,
+                    CreatedAtUtc = now,
+                    LastAccessedUtc = now,
+                    ExpiresAtUtc = GetExpiration(now, ttl)
+                };
+
+                EvictIfNeeded();
+                SaveIndex();
+                return true;
+            });
+        }
+        catch
+        {
+            TryDeleteTempFile(tempPath);
+            throw;
+        }
+    }
+
+    private static string CreateTempPath(string filePath) => $"{filePath}.{Guid.NewGuid():N}.tmp";
+
+    private void TryDeleteTempFile(string tempPath)
+    {
+        try
+        {
+            File.Delete(tempPath);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(ex, "Failed to delete temporary cache file {Path}", tempPath);
+        }
+    }
+
+    /// <summary>
+    /// Returns when an entry expires: after <paramref name="ttl"/> if it is set, otherwise after the default TTL.
+    /// Returns null for an entry that never expires.
+    /// </summary>
+    private DateTime? GetExpiration(DateTime now, TimeSpan? ttl)
+    {
+        if (ttl == null)
+        {
+            return _options.DefaultTtlSeconds > 0 ? now.AddSeconds(_options.DefaultTtlSeconds) : null;
+        }
+
+        if (ttl.Value <= TimeSpan.Zero)
+        {
+            return now;
+        }
+
+        return ttl.Value < DateTime.MaxValue - now ? now + ttl.Value : null;
+    }
+
+    private void RemoveAndSave(string key)
+    {
+        InStore(() =>
+        {
+            if (RemoveEntry(key))
+            {
+                SaveIndex();
+            }
+
+            return true;
+        });
+    }
+
+    /// <summary>Removes an entry and its file. Call it inside <see cref="InStore{T}"/>, and save the index after it.</summary>
+    private bool RemoveEntry(string key)
+    {
+        if (!_index.Entries.TryGetValue(key, out var entry))
+        {
+            return false;
+        }
+
+        File.Delete(Path.Combine(_rootDirectory, entry.FilePath));
+
+        return _index.Entries.Remove(key);
+    }
+
+    /// <summary>Removes the least recently used entries above the limit. Call it inside <see cref="InStore{T}"/>.</summary>
+    private int EvictIfNeeded()
+    {
+        var excess = _index.Entries.Count - _options.MaxEntries;
+
+        if (excess <= 0)
+        {
+            return 0;
+        }
+
+        var toEvict = _index.Entries
+            .OrderBy(kvp => kvp.Value.LastAccessedUtc)
+            .Take(excess)
+            .Select(kvp => kvp.Key)
+            .ToList();
+
+        foreach (var key in toEvict)
+        {
+            RemoveEntry(key);
+        }
+
+        return toEvict.Count;
     }
 
     private bool IsExpired(DiskCacheIndexEntry? entry)
@@ -1111,7 +939,7 @@ public sealed class DiskCacheService : IDiskCacheService, IDisposable
             return false;
         }
 
-        return entry.ExpiresAtUtc.HasValue && DateTime.UtcNow > entry.ExpiresAtUtc.Value;
+        return entry.ExpiresAtUtc.HasValue && DateTime.UtcNow >= entry.ExpiresAtUtc.Value;
     }
 
     private string HashFileName(string key)
@@ -1128,51 +956,82 @@ public sealed class DiskCacheService : IDiskCacheService, IDisposable
         return hash + fileKind.Extension;
     }
 
+    /// <summary>Loads the index at startup. An index that cannot be read starts empty.</summary>
     private void LoadIndex()
     {
-        WithIndexLock(() =>
+        try
         {
-            if (File.Exists(_indexPath))
-            {
-                try
-                {
-                    var json = File.ReadAllText(_indexPath);
+            _index = ReadIndexFile();
+            _logger.LogInformation("Loaded index with {Count} entries", _index.Entries.Count);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to load index, starting fresh");
+            _index = new DiskCacheIndex();
+        }
+    }
 
-                    _index = JsonSerializer.Deserialize<DiskCacheIndex>(json) ?? new DiskCacheIndex();
+    /// <summary>
+    /// Loads the changes of the other processes. An I/O error reaches the caller, because going on with an empty index
+    /// would remove the entries of all processes at the next save.
+    /// </summary>
+    private void ReloadIndex()
+    {
+        try
+        {
+            _index = ReadIndexFile();
+        }
+        catch (JsonException ex)
+        {
+            _logger.LogError(ex, "The disk cache index is not valid, starting fresh");
+            _index = new DiskCacheIndex();
+        }
+    }
 
-                    _logger.LogInformation("Loaded index with {Count} entries", _index.Entries.Count);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Failed to load index, starting fresh");
-                    _index = new DiskCacheIndex();
-                }
-            }
-        });
+    private DiskCacheIndex ReadIndexFile()
+    {
+        return File.Exists(_indexPath)
+            ? JsonSerializer.Deserialize<DiskCacheIndex>(File.ReadAllText(_indexPath)) ?? new DiskCacheIndex()
+            : new DiskCacheIndex();
     }
 
     private void SaveIndex()
     {
-        WithIndexLock(() =>
+        // Atomic write: temp file then move
+        var tempPath = CreateTempPath(_indexPath);
+
+        try
         {
-            var tempPath = _indexPath + ".tmp";
+            File.WriteAllText(tempPath, JsonSerializer.Serialize(_index));
+            File.Move(tempPath, _indexPath, overwrite: true);
+        }
+        catch
+        {
+            TryDeleteTempFile(tempPath);
+            throw;
+        }
+    }
 
-            var json = JsonSerializer.Serialize(_index, new JsonSerializerOptions { WriteIndented = false });
+    /// <summary>Deletes temp files that a stopped process left behind. Recent files can belong to a write in progress.</summary>
+    private void DeleteAbandonedTempFiles()
+    {
+        var limit = DateTime.UtcNow - AbandonedTempFileAge;
 
-            File.WriteAllText(tempPath, json);
+        foreach (var file in new DirectoryInfo(_rootDirectory).EnumerateFiles("*.tmp"))
+        {
+            // Only names from CreateTempPath: <file name>.<guid>.tmp
+            var parts = file.Name.Split('.');
 
-            if (File.Exists(_indexPath))
+            if (parts.Length >= 4 && Guid.TryParseExact(parts[^2], "N", out _) && file.LastWriteTimeUtc < limit)
             {
-                File.Delete(_indexPath);
+                TryDeleteTempFile(file.FullName);
             }
-
-            File.Move(tempPath, _indexPath);
-        });
+        }
     }
 
     /// <summary>
     /// Releases the resources used by the disk cache service, including the cleanup timer
-    /// and cross-process mutexes.
+    /// and the cross-process mutex.
     /// </summary>
     public void Dispose()
     {
@@ -1185,15 +1044,11 @@ public sealed class DiskCacheService : IDiskCacheService, IDisposable
 
         _cleanupTimer?.Dispose();
 
-        // Dispose cross-process Mutexes
-        _indexMutex?.Dispose();
-        
-        foreach (var keyMutex in _keyMutexes.Values)
+        // Wait for an operation that is using the mutex
+        lock (_storeLock)
         {
-            keyMutex?.Dispose();
+            _storeMutex?.Dispose();
         }
-
-        _keyMutexes.Clear();
 
         foreach (var keyLock in _keyLocks.Values)
         {
@@ -1201,5 +1056,19 @@ public sealed class DiskCacheService : IDiskCacheService, IDisposable
         }
 
         _keyLocks.Clear();
+    }
+
+    private enum ReadStatus
+    {
+        NotFound,
+        Expired,
+        FileMissing,
+        Found,
+    }
+
+    /// <summary>The result of looking up an entry. <see cref="Stream"/> is set only when the entry was found.</summary>
+    private sealed record EntryRead(ReadStatus Status, DiskCacheEntryMetadata? Metadata = null, Stream? Stream = null) : IDisposable
+    {
+        public void Dispose() => Stream?.Dispose();
     }
 }
