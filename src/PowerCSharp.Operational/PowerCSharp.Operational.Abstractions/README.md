@@ -12,7 +12,7 @@ mechanism for issue capture, diagnostics, and logging, usable in any application
 - Only dependency is `Microsoft.Extensions.Logging.Abstractions`.
 - Fully usable with **zero DI registration**: if nothing is wired up, `PowerCSharp.Operational`'s
   `AddOperational()` registers the NoOp floors in this package, and the host application behaves
-  exactly as if Operational were never referenced — connect or disconnect Operational at any time
+  exactly as if Operational were never referenced — connect or disconnect Operational in configuration
   without risk of crashing the app.
 
 ## Contents
