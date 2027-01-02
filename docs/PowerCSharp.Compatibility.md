@@ -131,74 +131,14 @@ public class MyFilter : ActionFilterAttribute
 
 ## ✅ Validation Utilities
 
-### Namespace: `PowerCSharp.Compatibility.Utilities`
-
-#### `ValidationHelper`
-
-Provides validation methods compatible with .NET Framework applications.
-
-##### `IsValidEmail`
-
-Validates email address format.
+This package has no validation methods. `ValidationUtility` in `PowerCSharp.Utilities` targets `netstandard2.0`, so .NET Framework applications can use it:
 
 ```csharp
-public static bool IsValidEmail(string email)
-```
+using PowerCSharp.Utilities;
 
-**Parameters:**
-- `email` (string): Email address to validate
-
-**Returns:** bool - True if email format is valid
-
-**Example:**
-```csharp
-using PowerCSharp.Compatibility.Utilities;
-
-bool isValid = ValidationHelper.IsValidEmail("user@example.com"); // true
-bool isInvalid = ValidationHelper.IsValidEmail("invalid-email"); // false
-```
-
-##### `IsNumeric`
-
-Determines if a string represents a numeric value.
-
-```csharp
-public static bool IsNumeric(string value)
-```
-
-**Parameters:**
-- `value` (string): String to test for numeric content
-
-**Returns:** bool - True if the string can be parsed as a number
-
-**Example:**
-```csharp
-using PowerCSharp.Compatibility.Utilities;
-
-bool isNumber = ValidationHelper.IsNumeric("12345"); // true
-bool notNumber = ValidationHelper.IsNumeric("abc123"); // false
-bool decimalNumber = ValidationHelper.IsNumeric("123.45"); // true
-```
-
-##### `IsValidUrl`
-
-Validates URL format.
-
-```csharp
-public static bool IsValidUrl(string url)
-```
-
-**Parameters:**
-- `url` (string): URL string to validate
-
-**Returns:** bool - True if URL format is valid
-
-**Example:**
-```csharp
-using PowerCSharp.Compatibility.Utilities;
-
-bool valid = ValidationHelper.IsValidUrl("https://example.com"); // true
-bool invalid = ValidationHelper.IsValidUrl("not-a-url"); // false
+bool isEmail = ValidationUtility.IsValidEmail("user@example.com"); // true
+bool isNumber = ValidationUtility.IsNumeric("12345"); // true, digits only
+bool isUrl = ValidationUtility.IsValidUrl("https://example.com"); // true
 ```
 
 ---
@@ -248,7 +188,6 @@ public void ProcessData([ValidatedNotNull] string input)
 ```csharp
 using PowerCSharp.Compatibility.Extensions;
 using PowerCSharp.Compatibility.Helpers;
-using PowerCSharp.Compatibility.Utilities;
 using PowerCSharp.Compatibility.Utilities.Attributes;
 
 public partial class SearchPage : System.Web.UI.Page
@@ -319,7 +258,7 @@ public partial class SearchPage : System.Web.UI.Page
 
 ```csharp
 using PowerCSharp.Compatibility.Helpers;
-using PowerCSharp.Compatibility.Utilities;
+using PowerCSharp.Utilities;
 using System.Web.Mvc;
 
 public class ApiAuthorizationFilter : ActionFilterAttribute
@@ -329,7 +268,7 @@ public class ApiAuthorizationFilter : ActionFilterAttribute
         var apiKey = filterContext.HttpContext.Request.Headers["X-API-Key"];
         
         // Validate API key format
-        if (string.IsNullOrEmpty(apiKey) || !ValidationHelper.IsNumeric(apiKey))
+        if (string.IsNullOrEmpty(apiKey) || !ValidationUtility.IsNumeric(apiKey))
         {
             filterContext.Result = new HttpStatusCodeResult(401, "Invalid API Key");
             return;
@@ -354,7 +293,7 @@ public class ApiAuthorizationFilter : ActionFilterAttribute
 
 ```csharp
 using PowerCSharp.Compatibility.Extensions;
-using PowerCSharp.Compatibility.Utilities;
+using PowerCSharp.Utilities;
 
 public class LegacyApiService
 {
@@ -362,7 +301,7 @@ public class LegacyApiService
     
     public LegacyApiService(string baseUrl)
     {
-        if (!ValidationHelper.IsValidUrl(baseUrl))
+        if (!ValidationUtility.IsValidUrl(baseUrl))
             throw new ArgumentException("Invalid base URL", nameof(baseUrl));
             
         this.baseUrl = baseUrl;
@@ -424,9 +363,9 @@ using PowerCSharp.Compatibility.Extensions;
 string url = "https://example.com".AppendQueryParameters(params);
 ```
 
-**PowerCSharp.Extensions (Modern .NET):**
+**PowerCSharp.Extensions.AspNetCore (Modern .NET):**
 ```csharp
-using PowerCSharp.Extensions;
+using PowerCSharp.Extensions.AspNetCore.Extensions;
 
 Uri uri = new Uri("https://example.com").AddParameter("key", "value");
 ```
@@ -448,25 +387,14 @@ var result = await GetDataAsync();
 
 #### Validation Migration
 
-**PowerCSharp.Compatibility (.NET Framework):**
-```csharp
-using PowerCSharp.Compatibility.Utilities;
-
-bool isValid = ValidationHelper.IsValidEmail(email);
-```
-
-**PowerCSharp.Utilities (Modern .NET):**
-```csharp
-using PowerCSharp.Utilities;
-
-bool isValid = ValidationHelper.IsValidEmail(email);
-```
+`ValidationUtility` of `PowerCSharp.Utilities` is the same on .NET Framework and on modern .NET, so this code does not change.
 
 ### Step-by-Step Migration Process
 
 1. **Phase 1: Add Modern Packages**
    ```bash
    dotnet add package PowerCSharp.Extensions
+   dotnet add package PowerCSharp.Extensions.AspNetCore
    dotnet add package PowerCSharp.Utilities
    ```
 
@@ -493,12 +421,10 @@ bool isValid = ValidationHelper.IsValidEmail(email);
 
 - **AsyncHelper.RunSync**: Has performance overhead due to thread blocking
 - **StringExtensions.AppendQueryParameters**: Uses System.Web.HttpUtility which may be slower than modern alternatives
-- **ValidationHelper**: Uses regex patterns optimized for .NET Framework
 
 ### Security Considerations
 
 - **URL Parameter Handling**: All parameters are URL-encoded automatically
-- **Input Validation**: Validation methods use safe parsing techniques
 - **Async Bridging**: AsyncHelper prevents deadlock vulnerabilities
 
 ### Compatibility Notes
