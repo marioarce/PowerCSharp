@@ -170,6 +170,55 @@ public sealed class DiskCacheWriteTests : IDisposable
         Assert.Null(await GetTtlAsync(cache, "forever"));
     }
 
+    [Fact]
+    public async Task Remove_IsSaved_AfterRestart()
+    {
+        using (var cache = CreateCache())
+        {
+            await cache.SetAsync("key", "value");
+            await cache.RemoveAsync("key");
+        }
+
+        using var restarted = CreateCache();
+
+        Assert.Empty(restarted.GetKeys());
+    }
+
+    [Fact]
+    public async Task SetAsync_OtherFileKind_RemovesThePreviousFile()
+    {
+        using var cache = CreateCache();
+
+        await cache.SetAsync("key", "first", CacheFileKind.GetById("binary")!);
+        await cache.SetAsync("key", "second", CacheFileKind.GetById("json")!);
+
+        Assert.Equal("second", await cache.GetAsync<string>("key"));
+        Assert.Empty(Directory.GetFiles(_directory, "*.bin"));
+    }
+
+    [Fact]
+    public void Startup_DeletesOnlyOldTempFilesOfTheCache()
+    {
+        Directory.CreateDirectory(_directory);
+        var old = Path.Combine(_directory, $"abc.json.{Guid.NewGuid():N}.tmp");
+        var recent = Path.Combine(_directory, $"abc.json.{Guid.NewGuid():N}.tmp");
+        var other = Path.Combine(_directory, "other.tmp");
+
+        foreach (var file in new[] { old, recent, other })
+        {
+            File.WriteAllText(file, "{}");
+        }
+
+        File.SetLastWriteTimeUtc(old, DateTime.UtcNow.AddHours(-2));
+        File.SetLastWriteTimeUtc(other, DateTime.UtcNow.AddHours(-2));
+
+        using var cache = CreateCache();
+
+        Assert.False(File.Exists(old));
+        Assert.True(File.Exists(recent));
+        Assert.True(File.Exists(other));
+    }
+
     private static async Task<TimeSpan?> GetTtlAsync(DiskCacheService cache, string key)
     {
         var metadata = await cache.GetMetadataAsync(key);
