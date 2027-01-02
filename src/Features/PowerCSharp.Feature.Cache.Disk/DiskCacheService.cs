@@ -9,8 +9,8 @@ using PowerCSharp.Helpers;
 namespace PowerCSharp.Feature.Cache.Disk;
 
 /// <summary>
-/// Disk-backed LRU cache implementation with atomic writes, file-lock coordination, and background cleanup.
-/// Targets netstandard2.0 and net8.0 so it runs on .NET Framework and .NET Core.
+/// Disk-backed LRU cache implementation with atomic writes, locking per key inside one process, and background cleanup.
+/// Targets net8.0.
 /// </summary>
 public sealed class DiskCacheService : IDiskCacheService, IDisposable
 {
