@@ -16,15 +16,13 @@
 ### Dependency direction
 
 ```
-PowerCSharp.Feature.Cache.Abstractions   (contracts + NoOp, no third-party deps)
-          ▲                    ▲
-          │                    │
-PowerCSharp.Feature.Cache      │         (module + options → depends on engine abstractions too)
-          ▲                    │
-          │                    │
-PowerCSharp.Feature.Cache.BitFaster    PowerCSharp.Feature.Cache.Disk
-   (isolates BitFaster.Caching)           (no third-party deps)
+PowerCSharp.Feature.Cache.Abstractions         contracts + NoOp, no third-party deps
+   ├─ PowerCSharp.Feature.Cache                module + options, also uses Features.Abstractions
+   ├─ PowerCSharp.Feature.Cache.BitFaster      isolates BitFaster.Caching
+   └─ PowerCSharp.Feature.Cache.Disk           also uses Features.Abstractions, Core, Helpers and Extensions
 ```
+
+Each package references the one above it, not its neighbors. The disk provider has no third-party dependency of its own, but it gets `System.Linq.Dynamic.Core` and `Ben.Demystifier` through `PowerCSharp.Extensions`.
 
 ---
 
