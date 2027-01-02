@@ -10,9 +10,9 @@
     <PackageId>PowerCSharp.Feature.Cache.BitFaster</PackageId>
     <PackageVersion>$(PowerCSharpFeatureCacheVersion)</PackageVersion>
     <Title>PowerCSharp Cache Feature - BitFaster Provider</Title>
-    <Description>BitFaster-backed implementation of PowerCSharp.Feature.Cache. References BitFaster.Caching; this dependency is isolated here and never enters apps that do not reference this package.</Description>
+    <Description>In-memory LRU cache provider, built on BitFaster.Caching. The BitFaster.Caching dependency stays in this package and never enters applications that do not reference it.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageIcon>PowerCSharp_NuGet_Icon.png</PackageIcon>
+    <PackageIcon>PowerCSharp.Feature.Cache.BitFaster.png</PackageIcon>
     <PackageTags>csharp;dotnet;features;feature-flags;cache;bitfaster;clean-architecture</PackageTags>
   </PropertyGroup>
 
@@ -39,7 +39,7 @@
 
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="\" />
-    <None Include="..\..\..\docs\images\PowerCSharp_NuGet_Icon.png" Pack="true" PackagePath="\" />
+    <None Include="..\..\..\docs\images\nuget\PowerCSharp.Feature.Cache.BitFaster.png" Pack="true" PackagePath="\" />
   </ItemGroup>
 
 </Project>

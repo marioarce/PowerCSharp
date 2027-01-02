@@ -10,9 +10,9 @@
     <PackageId>PowerCSharp.Feature.Cache</PackageId>
     <PackageVersion>$(PowerCSharpFeatureCacheVersion)</PackageVersion>
     <Title>PowerCSharp Cache Feature</Title>
-    <Description>Cache feature contracts, module, options and NoOp implementations (no third-party dependencies). Pair with a provider package (e.g. PowerCSharp.Feature.Cache.BitFaster) to choose a backend.</Description>
+    <Description>The Cache feature module and its options. Add a provider to store data. For example, PowerCSharp.Feature.Cache.BitFaster keeps entries in memory. No third-party dependencies.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageIcon>PowerCSharp_NuGet_Icon.png</PackageIcon>
+    <PackageIcon>PowerCSharp.Feature.Cache.png</PackageIcon>
     <PackageTags>csharp;dotnet;features;feature-flags;cache;clean-architecture</PackageTags>
   </PropertyGroup>
 
@@ -27,7 +27,7 @@
 
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="\" />
-    <None Include="..\..\..\docs\images\PowerCSharp_NuGet_Icon.png" Pack="true" PackagePath="\" />
+    <None Include="..\..\..\docs\images\nuget\PowerCSharp.Feature.Cache.png" Pack="true" PackagePath="\" />
   </ItemGroup>
 
 </Project>
