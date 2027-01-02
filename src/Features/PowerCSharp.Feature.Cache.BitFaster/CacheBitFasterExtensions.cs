@@ -6,7 +6,7 @@ namespace PowerCSharp.Feature.Cache.BitFaster;
 
 /// <summary>
 /// Registers the BitFaster-backed in-memory cache. Called by the host when it chooses the
-/// BitFaster provider (<c>PowerFeatures:Cache:Provider = BitFaster</c>). BitFaster types are only
+/// BitFaster provider. BitFaster types are only
 /// referenced from this package. Disk caching is provided separately by
 /// <c>PowerCSharp.Feature.Cache.Disk</c>.
 /// </summary>

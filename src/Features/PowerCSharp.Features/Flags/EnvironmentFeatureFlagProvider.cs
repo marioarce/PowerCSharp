@@ -5,7 +5,7 @@ namespace PowerCSharp.Features.Flags;
 /// <summary>
 /// Resolves flags from environment variables using the convention
 /// <c>POWERFEATURES__&lt;KEY&gt;</c> (and <c>POWERFEATURES__&lt;KEY&gt;__ENABLED</c>).
-/// Dotted variant keys map <c>:</c> to <c>__</c> (e.g. <c>Cache:Provider</c> → <c>POWERFEATURES__CACHE__PROVIDER</c>).
+/// Dotted variant keys map <c>:</c> to <c>__</c> (e.g. <c>Cache:Capacity</c> → <c>POWERFEATURES__CACHE__CAPACITY</c>).
 /// </summary>
 public sealed class EnvironmentFeatureFlagProvider : IFeatureFlagProvider
 {

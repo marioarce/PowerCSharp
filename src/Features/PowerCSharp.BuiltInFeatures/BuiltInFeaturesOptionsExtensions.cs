@@ -10,7 +10,7 @@ public static class BuiltInFeaturesOptionsExtensions
 {
     /// <summary>
     /// Opts the Built-in Features bundle assembly in to auto-discovery, so all built-in
-    /// modules (e.g. CORS) are discovered and runtime-flag toggled.
+    /// modules (e.g. CORS) are discovered. Each one is turned on or off in configuration.
     /// </summary>
     public static PowerFeaturesOptions AddBuiltInFeatures(this PowerFeaturesOptions options)
         => options.ScanAssemblies(typeof(CorsFeatureModule).Assembly);

@@ -6,7 +6,7 @@ namespace PowerCSharp.Feature.Cache;
 /// <summary>Options for the Cache feature, bound from <c>PowerFeatures:Cache</c>.</summary>
 public sealed class CacheFeatureOptions : FeatureOptionsBase
 {
-    /// <summary>The backend to use. The variant flag drives selection.</summary>
+    /// <summary>The backend name. It is bound from configuration but does not select a backend: the provider package you register does.</summary>
     public CacheProvider Provider { get; set; } = CacheProvider.None;
 
     /// <summary>Maximum number of in-memory entries.</summary>
