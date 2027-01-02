@@ -267,6 +267,11 @@ This is the first stable production release of PowerCSharp, marking the transiti
 - **BitFaster cache memory growth** — `BitFasterCacheService` no longer keeps metadata and a lock for every key it has ever seen. Metadata now leaves the cache with its entry, and the lock used by `GetOrCreate` and `GetOrCreateAsync` is removed when its last caller is done. **Behavior change:** `GetMetadata` returns `null` for evicted entries, and for missed keys it covers only the most recent ones, up to the cache capacity.
 - **BitFaster async calls stay on the calling thread** — `GetAsync`, `GetWithResultAsync`, `SetAsync`, `RemoveAsync`, `ClearAsync`, `GetKeysAsync`, and `GetMetadataAsync` of `BitFasterCacheService` no longer use `Task.Run`. They run the in-memory call directly and return a completed task, so code after `await` keeps what belongs to the calling thread. Cancellation and exceptions still arrive through the task.
 
+### Documentation
+
+- **Cache reference corrected** — `docs/PowerCSharp.Feature.Cache.md` and the README samples now match the public API: `GetWithResultAsync` and `IsSuccess` instead of a `Hit` property, the real interfaces, and the real disk options. Samples no longer set `Cache:Provider`, which no package reads.
+- **Flag wording** — feature flags are described as turned on or off in configuration, because they are read once at startup.
+
 ---
 
 ## Version History
