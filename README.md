@@ -452,7 +452,7 @@ string pretty = JsonHelper.PrettyPrint(json);
 ```csharp
 using PowerCSharp.Helpers;
 
-string sha256 = CryptoHelper.ComputeSHA256("password");
+string sha256 = CryptoHelper.ComputeSHA256("content to check");
 string md5 = CryptoHelper.ComputeMD5("data");
 string random = CryptoHelper.GenerateRandomString(10);
 ```

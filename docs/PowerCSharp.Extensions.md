@@ -29,20 +29,31 @@ PowerCSharp.Extensions provides cross-platform extension methods for .NET develo
 PowerCSharp.Extensions/
 ├── Collections/
 │   ├── CollectionExtensions.cs
+│   ├── ConcurrentBagExtensions.cs
+│   ├── DynamicEnumerableExtensions.cs
+│   ├── EnumerableExtensions.cs
 │   └── IListExtensions.cs
+├── Compression/
+│   └── CompressionExtensions.cs
 ├── DateTimeExtensions.cs
-├── EnumerableExtensions.cs
+├── Http/
+│   ├── HttpStatusCodeExtensions.cs
+│   └── MediaTypeExtensions.cs
+├── IO/
+│   ├── DirectoryExtensions.cs
+│   └── PathExtensions.cs
 ├── Json/
-│   ├── JsonExtensions.cs
 │   └── JsonElementExtensions.cs
 ├── Linq/
 │   ├── DynamicExpressionExtensions.cs
-│   └── IEnumerableExtensions.cs
+│   └── OrderClause.cs
 ├── Objects/
 │   ├── ExceptionExtensions.cs
 │   ├── GenericExtensions.cs
 │   ├── HashExtensions.cs
 │   └── ObjectExtensions.cs
+├── Security/
+│   └── Base64Extensions.cs
 ├── Streams/
 │   └── StreamExtensions.cs
 ├── Strings/
@@ -51,8 +62,6 @@ PowerCSharp.Extensions/
 ├── Types/
 │   ├── GenericTypeExtensions.cs
 │   └── TypeExtensions.cs
-├── IO/
-│   └── PathExtensions.cs
 └── Xml/
     └── XmlExtensions.cs
 ```
@@ -196,7 +205,7 @@ Powerful string manipulation and validation methods.
 ##### ToTitleCase
 
 ```csharp
-public static string ToTitleCase(this string input)
+public static string ToTitleCase(this string? value)
 ```
 
 **Purpose**: Converts a string to title case (first letter of each word capitalized).
@@ -225,7 +234,7 @@ public class DataFormatter
 ##### ToCamelCase
 
 ```csharp
-public static string ToCamelCase(this string input)
+public static string? ToCamelCase(this string input)
 ```
 
 **Purpose**: Converts a string to camelCase format.
@@ -286,7 +295,7 @@ public class InputValidator
 ##### IsNullOrWhiteSpace
 
 ```csharp
-public static bool IsNullOrWhiteSpace(this string input)
+public static bool IsNullOrWhiteSpace(this string? value)
 ```
 
 **Purpose**: Checks if a string is null, empty, or contains only whitespace.
@@ -321,7 +330,7 @@ Enhanced collection operations for better data manipulation.
 ##### IsNullOrEmpty
 
 ```csharp
-public static bool IsNullOrEmpty<T>(this IEnumerable<T> source)
+public static bool IsNullOrEmpty<T>(this IEnumerable<T>? source)
 ```
 
 **Purpose**: Checks if a collection is null or empty.
@@ -357,7 +366,7 @@ public class DataProcessor
 ##### FirstOrDefaultSafe
 
 ```csharp
-public static T FirstOrDefaultSafe<T>(this IEnumerable<T> source, T defaultValue = default)
+public static T? FirstOrDefaultSafe<T>(this IEnumerable<T> source, T? defaultValue = default)
 ```
 
 **Purpose**: Safely gets the first element or returns default value.
@@ -539,53 +548,7 @@ public class ApiQueryBuilder
 
 ##### Clone (HttpRequestMessage Extensions)
 
-```csharp
-public static HttpRequestMessage Clone(this HttpRequestMessage original)
-public static Task<HttpRequestMessage> CloneAsync(this HttpRequestMessage original, CancellationToken cancellationToken = default)
-```
-
-**Purpose**: Creates a deep clone of an HttpRequestMessage.
-
-**Examples**:
-
-```csharp
-using var request = new HttpRequestMessage(HttpMethod.Get, "https://api.example.com");
-var clonedRequest = request.Clone();
-
-// In a retry mechanism
-public class RetryHandler
-{
-    public async Task<HttpResponseMessage> ExecuteWithRetryAsync(HttpRequestMessage request, int maxRetries = 3)
-    {
-        for (int i = 0; i < maxRetries; i++)
-        {
-            try
-            {
-                var clonedRequest = await request.CloneAsync();
-                var response = await _httpClient.SendAsync(clonedRequest);
-                
-                if (response.IsSuccessStatusCode)
-                {
-                    return response;
-                }
-                
-                response.Dispose();
-            }
-            catch
-            {
-                if (i == maxRetries - 1)
-                {
-                    throw;
-                }
-            }
-            
-            await Task.Delay(1000 * (i + 1));
-        }
-        
-        throw new InvalidOperationException("Max retries exceeded");
-    }
-}
-```
+`Clone` and `CloneAsync` for `HttpRequestMessage` are in the `PowerCSharp.Compatibility` package, for .NET Framework. See [PowerCSharp.Compatibility](PowerCSharp.Compatibility.md).
 
 ### LINQ & Dynamic Query Extensions
 
@@ -665,11 +628,11 @@ public class DynamicSortService<T>
 }
 ```
 
-##### Filter / Order (IEnumerable Extensions)
+##### FilterDynamic / OrderDynamic (IEnumerable Extensions)
 
 ```csharp
-public static IEnumerable<TSource> Filter<TSource>(this IEnumerable<TSource> source, IDynamicFilterProvider<TSource>? filterProvider)
-public static IEnumerable<TSource> Order<TSource>(this IEnumerable<TSource> source, IDynamicOrderProvider<TSource>? orderProvider)
+public static IEnumerable<TSource>? FilterDynamic<TSource>(this IEnumerable<TSource> source, IDynamicFilterProvider<TSource>? filterProvider)
+public static IEnumerable<TSource>? OrderDynamic<TSource>(this IEnumerable<TSource> source, IDynamicOrderProvider<TSource>? orderProvider)
 ```
 
 **Purpose**: Applies dynamic filtering and ordering using provider interfaces.
@@ -677,7 +640,8 @@ public static IEnumerable<TSource> Order<TSource>(this IEnumerable<TSource> sour
 **Examples**:
 
 ```csharp
-// Using with PowerCSharp.Core interfaces
+// PowerCSharp.Core has only the interfaces. Write DynamicFilterProvider and DynamicOrderProvider yourself,
+// for example as shown in PowerCSharp.Core.md
 var filterProvider = new DynamicFilterProvider<Person>();
 filterProvider.SetFilter(person => person.Age > 18);
 
@@ -689,8 +653,8 @@ orderProvider.SetOrderDelegates(new List<(Func<Person, object>, bool)>
 });
 
 var people = GetPeople();
-var filtered = people.Filter(filterProvider);
-var ordered = filtered.Order(orderProvider);
+var filtered = people.FilterDynamic(filterProvider);
+var ordered = filtered.OrderDynamic(orderProvider);
 
 // In a data service
 public class DataService<T>
@@ -702,12 +666,12 @@ public class DataService<T>
         
         if (filterProvider != null)
         {
-            data = data.Filter(filterProvider);
+            data = data.FilterDynamic(filterProvider);
         }
         
         if (orderProvider != null)
         {
-            data = data.Order(orderProvider);
+            data = data.OrderDynamic(orderProvider);
         }
         
         return data;
@@ -721,7 +685,7 @@ Simplified JSON and XML document manipulation.
 
 #### Methods
 
-##### Get (JsonExtensions)
+##### Get (JsonElementExtensions)
 
 ```csharp
 public static JsonElement? Get(this JsonElement element, string name)
@@ -737,7 +701,7 @@ JsonElement element = JsonDocument.Parse("{\"name\":\"John\",\"age\":30}").RootE
 var name = element.Get("name"); // JsonElement with value "John"
 var age = element.Get("age");   // JsonElement with value 30
 
-JsonArray array = JsonDocument.Parse("[1,2,3]").RootElement;
+JsonElement array = JsonDocument.Parse("[1,2,3]").RootElement;
 var first = array.Get(0); // JsonElement with value 1
 
 // In a JSON processing service
@@ -747,7 +711,7 @@ public class JsonProcessingService
     {
         var document = JsonDocument.Parse(json);
         var field = document.RootElement.Get(fieldName);
-        return field?.ValueToString() ?? string.Empty;
+        return field?.ToString() ?? string.Empty;
     }
     
     public List<string> ExtractArrayItems(string jsonArray)
@@ -758,7 +722,7 @@ public class JsonProcessingService
         for (int i = 0; i < document.RootElement.GetArrayLength(); i++)
         {
             var item = document.RootElement.Get(i);
-            items.Add(item?.ValueToString() ?? string.Empty);
+            items.Add(item?.ToString() ?? string.Empty);
         }
         
         return items;
@@ -791,7 +755,7 @@ public class FlexibleJsonParser
         
         foreach (var property in document.RootElement.EnumerateObject())
         {
-            if (element.TryGetPropertyCaseInsensitive(property.Name, out var value))
+            if (document.RootElement.TryGetPropertyCaseInsensitive(property.Name, out var value))
             {
                 result[property.Name] = ExtractValue(value);
             }

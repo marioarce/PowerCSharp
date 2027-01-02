@@ -92,7 +92,8 @@ public class DatabaseOptions : IAppOptions
 
 ```csharp
 using Microsoft.Extensions.Configuration;
-using PowerCSharp.Extensions.Configuration;
+using PowerCSharp.Core.Interfaces.Extensions.Configuration;
+using PowerCSharp.Extensions.AspNetCore.Extensions;
 
 public class Startup
 {
@@ -294,7 +295,7 @@ public class ExpressionOrderProvider<T> : IDynamicOrderProvider<T>
 
     public List<(Func<T, object>, bool)> GetOrderDelegates()
     {
-        return _orderDelegates ?? new List<(Func<T, object), bool)>();
+        return _orderDelegates ?? new List<(Func<T, object>, bool)>();
     }
 
     public void SetOrderFromString(string orderExpression)

@@ -718,9 +718,9 @@ public sealed class DiskCacheService : IDiskCacheService, IDisposable
 
         try
         {
-            using (var read = OpenEntry(key))
+            using (var read = TryOpenEntry(key))
             {
-                if (read.Stream != null)
+                if (read?.Stream != null)
                 {
                     var value = await JsonSerializer
                         .DeserializeAsync<T>(read.Stream, cancellationToken: ct)
@@ -732,14 +732,39 @@ public sealed class DiskCacheService : IDiskCacheService, IDisposable
 
             var created = await factory().ConfigureAwait(false);
 
-            // SetAsync would wait for the lock that this method holds
-            await SetCoreAsync(key, created, fileName, ttl, ct).ConfigureAwait(false);
+            try
+            {
+                // SetAsync would wait for the lock that this method holds
+                await SetCoreAsync(key, created, fileName, ttl, ct).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // The caller asked for the value, and the factory created it
+                _logger.LogError(ex, "Failed to save the created value for key {Key}, returning it without caching", key);
+            }
 
             return created;
         }
         finally
         {
             keyLock.Release();
+        }
+    }
+
+    /// <summary>
+    /// Opens an entry for GetOrCreate. Returns null if the store cannot be used, for example because the disk is full and
+    /// the last access cannot be saved, so that the factory creates the value.
+    /// </summary>
+    private EntryRead? TryOpenEntry(string key)
+    {
+        try
+        {
+            return OpenEntry(key);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogError(ex, "Failed to read the entry for key {Key}, creating the value again", key);
+            return null;
         }
     }
 
