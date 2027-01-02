@@ -22,7 +22,7 @@
          net8.0 shared framework but is not part of the netstandard2.0 contract (matches
          PowerCSharp.Helpers and PowerCSharp.Feature.Sanitization.Abstractions). Deliberately
          System.Text.Json, not Newtonsoft.Json — consistent with the rest of the repo. -->
-    <PackageReference Include="System.Text.Json" Version="10.0.8" />
+    <PackageReference Include="System.Text.Json" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>

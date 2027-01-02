@@ -17,7 +17,7 @@ Essential utilities and extensions for legacy .NET Framework applications with S
 - **Package ID:** `PowerCSharp.Compatibility`
 - **Target Frameworks:** .NET Framework 4.6.2, 4.7.2, 4.8
 - **Dependencies:** 
-  - `System.Text.Json` v10.0.8 (modern JSON handling)
+  - `System.Text.Json` v10.0.16 (modern JSON handling)
   - `System.Web` (Framework reference)
 
 ## 🎯 Why PowerCSharp.Compatibility?
