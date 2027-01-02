@@ -9,7 +9,7 @@ Disk-backed LRU cache implementation for the PowerCSharp Cache feature.
 - LRU eviction with configurable count cap and TTL expiry.
 - Background cleanup via portable timer (all TFMs) + `IHostedService` on net8.0 for graceful shutdown.
 - Single JSON index file for fast lookups.
-- Cross-process file-lock coordination (configurable).
+- Locking per key, inside one process. Do not share a cache directory between processes.
 
 ## Usage
 

@@ -278,7 +278,7 @@ Implements `IDiskCacheService` with a local-disk LRU store.
 | **Eviction** | LRU eviction when `MaxEntries` is exceeded |
 | **Expiry** | `DefaultTtlSeconds` applies to every entry. The `ttl` argument of `GetOrCreate` is not used yet |
 | **Writes** | Write to a temporary file, then rename |
-| **Cross-process locking** | Named mutexes, off by default (`EnableCrossProcessLocking`) |
+| **Locking** | Per key, inside one process. `EnableCrossProcessLocking` (off by default) does not coordinate separate processes yet, so do not share a directory between processes |
 | **Background cleanup** | A timer removes expired entries every `CleanupIntervalSeconds` |
 | **Manual cleanup** | `PurgeExpired()` and `EvictToLimit()` on `DiskCacheService` |
 
